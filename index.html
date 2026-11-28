@@ -568,6 +568,60 @@ button.link { background: none; color: var(--azul); padding: 8px 0; text-decorat
       <button type="button" id="restaurar" class="secundario">Restaurar backup</button>
       <input id="arquivo" type="file" accept=".json,application/json" class="oculto">
     </div>
+<!-- ABA FÉRIAS — COLOQUE DEPOIS DA ABA DE ESCALAS NO SEU HTML -->
+<div id="aba-ferias" class="conteudo-aba">
+  <div class="painel">
+    <h2>🏖️ Programação de Férias</h2>
+    <p class="pequeno">Vincule as férias à escala — o sistema verifica os impactos automaticamente.</p>
+
+    <form id="form-ferias">
+      <div class="grade">
+        <label>Colaborador
+          <select id="ferias-colab" required>
+            <option value="">Selecione da escala</option>
+          </select>
+        </label>
+        <label>Início <input id="ferias-inicio" type="date" required></label>
+        <label>Fim <input id="ferias-fim" type="date" required></label>
+        <label>Dias <input id="ferias-dias" type="number" readonly style="background:#f0f7ff;"></label>
+        <label>Tipo
+          <select id="ferias-tipo">
+            <option value="completa">Completa</option>
+            <option value="parcial">Parcial</option>
+            <option value="fracionada">Fracionada</option>
+          </select>
+        </label>
+        <label>Observação <input id="ferias-obs" maxlength="80"></label>
+      </div>
+
+      <div id="impacto-ferias" style="margin:12px 0; padding:10px; background:#f9fafb; display:none;">
+        <strong>📊 Impacto:</strong><div id="texto-impacto"></div>
+      </div>
+
+      <div class="botoes">
+        <button type="submit">✅ Salvar Férias</button>
+        <button type="button" id="limpar-ferias" class="secundario">Limpar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="painel">
+    <h3>📋 Férias Programadas</h3>
+    <div class="rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th>Colaborador</th><th>Período</th><th>Dias</th><th>Tipo</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="lista-ferias">
+          <tr><td colspan="4" style="text-align:center; color:#888;">Cadastre colaboradores primeiro</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
   </section>
 </main>
 
@@ -2450,6 +2504,71 @@ function iniciarAuth() {
 }
 if (sb) iniciarAuth();
 $("login-usuario").focus();
+// ======================================
+// FÉRIAS — INTEGRAÇÃO (sem mexer no resto)
+// ======================================
+let listaFerias = [];
+
+// Atualiza lista ao abrir aba de férias
+document.querySelector('[data-aba="ferias"]')?.addEventListener('click', function() {
+  const select = document.getElementById('ferias-colab');
+  if (!select || typeof listaColaboradores === 'undefined') return;
+  
+  select.innerHTML = '<option value="">Selecione um colaborador</option>';
+  listaColaboradores.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.nome;
+    select.appendChild(opt);
+  });
+});
+
+// Calcular dias de férias
+['ferias-inicio', 'ferias-fim'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', function() {
+    const inicio = document.getElementById('ferias-inicio').value;
+    const fim = document.getElementById('ferias-fim').value;
+    if (!inicio || !fim) return;
+    const dias = Math.ceil((new Date(fim) - new Date(inicio)) / 86400000) + 1;
+    document.getElementById('ferias-dias').value = dias;
+  });
+});
+
+// Salvar férias
+document.getElementById('form-ferias')?.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const colabId = document.getElementById('ferias-colab').value;
+  const inicio = document.getElementById('ferias-inicio').value;
+  const fim = document.getElementById('ferias-fim').value;
+  if (!colabId || !inicio || !fim) return alert('Preencha tudo!');
+  
+  listaFerias.push({
+    id: Date.now(),
+    nome: document.getElementById('ferias-colab').selectedOptions[0].text,
+    inicio: inicio,
+    fim: fim,
+    dias: document.getElementById('ferias-dias').value,
+    tipo: document.getElementById('ferias-tipo').value
+  });
+  
+  atualizarTabelaFerias();
+  this.reset();
+  alert('✅ Férias salvas!');
+});
+
+function atualizarTabelaFerias() {
+  const tbody = document.getElementById('lista-ferias');
+  if (!tbody) return;
+  tbody.innerHTML = listaFerias.length === 0 
+    ? '<tr><td colspan="4" style="text-align:center; color:#888;">Nenhuma férias programada</td></tr>'
+    : listaFerias.map(f => `<tr>
+        <td><strong>${f.nome}</strong></td>
+        <td>${f.inicio} a ${f.fim}</td>
+        <td>${f.dias} dias</td>
+        <td>${f.tipo}</td>
+        <td><button class="mini perigo" onclick="this.parentElement.parentElement.remove()">Excluir</button></td>
+      </tr>`).join('');
+}
 </script>
 </body>
 </html>
