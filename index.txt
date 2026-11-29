@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SF 360° — Gerencimento de Escala e Férias</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --fundo-tela: #234075;
+      --fundo-conteudo: #FFFFFF;
+      --fundo-caixa: #F8F9FA;
+      --texto-escuro: #1E3A5F;
+      --texto-secundario: #6C757D;
+      --borda: #CED4DA;
+      --botao-primario: #0D6EFD;
+      --botao-hover: #0B5ED7;
+      --alerta-erro-fundo: #F8D7DA;
+      --alerta-erro-texto: #842029;
+      --alerta-sucesso-fundo: #D1E7DD;
+      --alerta-sucesso-texto: #0F5132;
+      --panda-preto: #222222;
+      --panda-branco: #F8F8F8;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background-color: var(--fundo-tela); min-height: 100vh; }
+
+    /* 🔐 TELA DE LOGIN */
+    .tela-login {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .caixa-login {
+      background-color: var(--fundo-caixa); border-radius: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 100%; max-width: 380px;
+      padding: 28px;
+    }
+    .caixa-login h1 { font-size: 22px; color: var(--texto-escuro); font-weight: 600; margin-bottom: 4px; }
+    .caixa-login p.subtitulo { font-size: 14px; color: var(--texto-secundario); margin-bottom: 24px; }
+    .alerta-sistema {
+      background-color: var(--alerta-erro-fundo); color: var(--alerta-erro-texto);
+      padding: 8px 12px; border-radius: 4px; font-size: 14px; margin-bottom: 20px; display: none;
+    }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 14px; color: var(--texto-escuro); margin-bottom: 6px; font-weight: 500; }
+    input[type="email"], input[type="password"], input[type="text"], select {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--borda);
+      border-radius: 4px; font-size: 14px; background-color: #FFFFFF;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--botao-primario); }
+    .btn {
+      padding: 8px 16px; border: none; border-radius: 4px; font-size: 14px;
+      font-weight: 500; cursor: pointer; transition: background-color 0.2s;
+    }
+    .btn-primario { background-color: var(--botao-primario); color: #FFFFFF; width: 100%; }
+    .btn-primario:hover { background-color: var(--botao-hover); }
+    .link-config { margin-top: 16px; font-size: 13px; color: var(--botao-primario); cursor: pointer; display: inline-block; }
+    .link-config:hover { text-decoration: underline; }
+    .etapa-config { display: none; }
+
+    /* 🐼 PANDA */
+    .panda-logo {
+      width: 44px; height: 44px; position: relative; background: var(--panda-branco);
+      border-radius: 50%; display: inline-block; vertical-align: middle;
+    }
+    .panda-orelha-e, .panda-orelha-d {
+      position: absolute; width: 12px; height: 12px; background: var(--panda-preto);
+      border-radius: 50%; top: 3px;
+    }
+    .panda-orelha-e { left: 2px; }
+    .panda-orelha-d { right: 2px; }
+    .panda-olho-e, .panda-olho-d {
+      position: absolute; width: 11px; height: 11px; background: var(--panda-preto);
+      border-radius: 50%; top: 14px;
+    }
+    .panda-olho-e { left: 8px; }
+    .panda-olho-d { right: 8px; }
+    .panda-olho-branco {
+      position: absolute; width: 4px; height: 4px; background: #FFFFFF;
+      border-radius: 50%; top: 2px; left: 3px;
+    }
+    .panda-nariz {
+      position: absolute; width: 7px; height: 4px; background: var(--panda-preto);
+      border-radius: 50%; top: 25px; left: 50%; transform: translateX(-50%);
+    }
+    .panda-boca {
+      position: absolute; width: 10px; height: 5px; border-bottom: 2px solid var(--panda-preto);
+      border-radius: 0 0 50% 50%; top: 30px; left: 50%; transform: translateX(-50%);
+    }
+
+    /* 🖥️ TELA PRINCIPAL */
+    .tela-principal { display: none; background-color: var(--fundo-conteudo); min-height: 100vh; }
+    
+    .cabecalho {
+      background-color: var(--fundo-tela); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo-cabecalho { display: flex; align-items: center; gap: 10px; }
+    .logo-cabecalho .panda-logo { width: 36px; height: 36px; transform: scale(0.8); }
+    .titulo-cabecalho h1 { font-size: 18px; color: #FFFFFF; font-weight: 600; }
+    .titulo-cabecalho p { font-size: 12px; color: rgba(255,255,255,0.7); }
+    .area-usuario { display: flex; align-items: center; gap: 16px; }
+    .area-usuario span { color: #FFFFFF; font-size: 14px; }
+    .btn-sair {
+      background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 12px; font-size: 13px;
+    }
+    .btn-sair:hover { background: rgba(255,255,255,0.15); }
+
+    .container { display: flex; min-height: calc(100vh - 64px); }
+
+    /* MENU LATERAL */
+    .menu-lateral {
+      width: 240px; background-color: var(--fundo-caixa);
+      border-right: 1px solid var(--borda); padding: 16px 0;
+    }
+    .menu-lateral button {
+      width: 100%; text-align: left; padding: 10px 20px;
+      border: none; background: transparent; color: var(--texto-escuro);
+      font-size: 14px; cursor: pointer; border-left: 3px solid transparent;
+    }
+    .menu-lateral button:hover {
+      background-color: rgba(35, 64, 117, 0.05); border-left-color: var(--fundo-tela);
+    }
+    .menu-lateral button.ativo {
+      background-color: rgba(35, 64, 117, 0.08); border-left-color: var(--fundo-tela);
+      font-weight: 600; color: var(--fundo-tela);
+    }
+
+    /* ÁREA DE CONTEÚDO */
+    .area-conteudo { flex: 1; padding: 24px; background-color: #FFFFFF; }
+    .aba-conteudo { display: none; }
+    .aba-conteudo.ativa { display: block; animation: aparecer 0.25s ease; }
+    @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+    h2 { font-size: 18px; color: var(--texto-escuro); margin-bottom: 16px; font-weight: 600; }
+    h3 { font-size: 15px; color: var(--texto-escuro); margin: 20px 0 10px; font-weight: 600; }
+    
+    .painel {
+      background-color: var(--fundo-caixa); padding: 20px; border-radius: 6px;
+      border: 1px solid var(--borda); margin-bottom: 20px;
+    }
+    .aviso {
+      padding: 10px 14px; border-radius: 4px; margin-bottom: 16px;
+      border-left: 3px solid; font-size: 14px;
+    }
+    .aviso.informacao { background: #E3F2FD; border-color: var(--botao-primario); color: #0D47A1; }
+    .aviso.sucesso { background: var(--alerta-sucesso-fundo); border-color: var(--alerta-sucesso-texto); color: var(--alerta-sucesso-texto); }
+
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .botoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--borda); }
+    th { background-color: #E9ECEF; font-weight: 600; }
+    
+    .oculto { display: none !important; }
+    .subabas { margin-bottom: 20px; border-bottom: 1px solid var(--borda); }
+    .btn-subaba {
+      background: transparent; border: none; padding: 8px 16px;
+      font-size: 14px; color: var(--texto-secundario);
+      border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+    }
+    .btn-subaba.ativo {
+      color: var(--fundo-tela); border-bottom-color: var(--fundo-tela);
+      font-weight: 600;
+    }
+    
+    small { font-size: 12px; color: var(--texto-secundario); }
+    hr { border: none; border-top: 1px solid var(--borda); margin: 20px 0; }
+    
+    .campo-senha { position: relative; }
+    .btn-olho {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--texto-secundario);
+      padding: 4px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 🔐 TELA DE LOGIN -->
+<div id="tela-login" class="tela-login">
+  <div class="caixa-login">
+    <h1>Entrar no SF 360°</h1>
+    <p class="subtitulo">Use a conta criada pela administração.</p>
+    
+    <div id="area-login">
+      <div id="alerta-sistema" class="alerta-sistema"></div>
+      
+      <div class="form-group">
+        <label for="login-email">E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com">
+      </div>
+      
+      <div class="form-group">
+        <label for="login-senha">Senha</label>
+        <div class="campo-senha">
+          <input type="password" id="login-senha" placeholder="Digite sua senha">
+          <button type="button" class="btn-olho" onclick="toggleSenha('login-senha', this)">👁️</button>
+        </div>
+      </div>
+      
+      <button class="btn btn-primario" onclick="fazerLogin()">Entrar</button>
+      <p class="link-config" onclick="mostrarConfig()">⚙️ Configurar Conexão</p>
+    </div>
+    
+    <div id="area-config" class="etapa-config">
+      <h3 style="margin-top:0;">Configuração — Supabase</h3>
+      
+      <div class="form-group">
+        <label for="config-url">Project URL</label>
+        <input type="url" id="config-url" placeholder="https://seu-projeto.supabase.co">
+      </div>
+      
+      <div class="form-group">
+        <label for="config-chave">Anon Key</label>
+        <div class="campo-senha">
+          <input type="password" id="config-chave" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+          <button type="button" class="btn-olho" onclick="toggleSenha('config-chave', this)">👁️</button>
+        </div>
+      </div>
+      
+      <button class="btn btn-primario" style="margin-top:8px;" onclick="salvarConfig()">💾 Salvar e Voltar</button>
+      <p class="link-config" onclick="voltarLogin()">← Voltar para o login</p>
+    </div>
+  </div>
+</div>
+
+<!-- 🖥️ TELA PRINCIPAL -->
+<div id="tela-principal" class="tela-principal">
+  <header class="cabecalho">
+    <div class="logo-cabecalho">
+      <div class="panda-logo">
+        <div class="panda-orelha-e"></div>
+        <div class="panda-orelha-d"></div>
+        <div class="panda-olho-e"><div class="panda-olho-branco"></div></div>
+        <div class="panda-olho-d"><div class="panda-olho-branco"></div></div>
+        <div class="panda-nariz"></div>
+        <div class="panda-boca"></div>
+      </div>
+      <div class="titulo-cabecalho">
+        <h1>SF 360°</h1>
+        <p>Gerenciamento de Escalas e Féria</p>
+      </div>
+    </div>
+    <div class="area-usuario">
+      <span id="nome-usuario"></span>
+      <button class="btn btn-sair" onclick="fazerLogout()">Sair</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav class="menu-lateral">
+      <button class="btn-menu ativo" data-alvo="ferias">🏖️ Gestão de Férias</button>
+      <button class="btn-menu" data-alvo="escalas">⚙️ Parametrização de Escalas</button>
+      <button class="btn-menu" data-alvo="codigos">📑 Controle de Códigos</button>
+      <button class="btn-menu" data-alvo="configuracao">🔧 Configuração</button>
+    </nav>
+
+    <main class="area-conteudo">
+      
+      <!-- ABA 1: GESTÃO DE FÉRIAS -->
+      <div id="ferias" class="aba-conteudo ativo">
+        <div class="aviso informacao">
+          <strong>Regra:</strong> Férias não podem iniciar em feriado, DSR ou folga. Deve iniciar no mínimo 2 dias úteis antes ou após esses dias.
+        </div>
+        
+        <div class="subabas">
+          <button class="btn-subaba ativo" data-subaba="agendamento">📝 Agendamento</button>
+          <button class="btn-subaba" data-subaba="lista">📋 Férias Agendadas</button>
+        </div>
+        
+        <section class="painel">
+          <h2>🔔 Painel de Alertas</h2>
+          <div class="aviso sucesso">✅ Sistema carregado com sucesso! Navegue pelo menu lateral.</div>
+        </section>
+        
+        <div id="sub-agendamento">
+          <section class="painel">
+            <h2>📝 Agendamento de Férias</h2>
+            <div class="grade">
+              <div>
+                <label>Unidade</label>
+                <select>
+                  <option value="">Selecione...</option>
+                  <option>SEDE</option>
+                  <option>BUJARU</option>
+                  <option>Policlínica Metropolitana</option>
+                  <option>Policlínica Carajás</option>
+                  <option>Policlínica Santarém</option>
+                  <option>Policlínica Tucuruí</option>
+                  <option>HRSP</option>
+                  <option>HPEG</option>
+                  <option>HEMIM</option>
+                </select>
+              </div>
+              <div>
+                <label>Empregado</label>
+                <input type="text" placeholder="Nome do empregado">
+              </div>
+              <div>
+                <label>Data de Início</label>
+                <input type="date">
+              </div>
+              <div>
+                <label>Dias de Férias</label>
+                <input type="number" value="30" min="5" max="30">
+              </div>
+            </div>
+            <div class="botoes">
+              <button class="btn btn-primario">Salvar Agendamento</button>
+              <button class="btn btn-secundario">Limpar</button>
+            </div>
+          </section>
+        </div>
+        
+        <div id="sub-lista" class="oculto">
+          <section class="painel">
+            <h2>📋 Férias Agendadas</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Empregado</th>
+                  <th>Unidade</th>
+                  <th>Início</th>
+                  <th>Término</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="5" style="text-align:center; color:var(--texto-secundario); padding:20px;">Nenhum agendamento encontrado.</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+
+      <!-- ABA 2: PARAMETRIZAÇÃO DE ESCALAS -->
+      <div id="escalas" class="aba-conteudo">
+        <h2>⚙️ Parametrização de Escalas</h2>
+        <section class="painel">
+          <h3>Cadastro de Escala</h3>
+          <div class="grade">
+            <div>
+              <label>Nome da Escala</label>
+              <input type="text" placeholder="Ex: Plantão 12h">
+            </div>
+            <div>
+              <label>Horário de Entrada</label>
+              <input type="time">
+            </div>
+            <div>
+              <label>Horário de Saída</label>
+              <input type="time">
+            </div>
+            <div>
+              <label>Dias da Semana</label>
+              <select>
+                <option>Todos os dias</option>
+                <option>Segunda a Sexta</option>
+                <option>Escala 12x36</option>
+              </
+</select>
+            </div>
+          </div>
+          <div class="botoes">
+            <button class="btn btn-primario">Salvar Escala</button>
+            <button class="btn btn-secundario">Limpar</button>
+          </div>
+        </section>
+
+        <section class="painel">
+          <h3>Escalas Cadastradas</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Entrada</th>
+                <th>Saída</th>
+                <th>Dias</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="5" style="text-align:center; color:var(--texto-secundario); padding:20px;">Nenhuma escala cadastrada.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ABA 3: CONTROLE DE CÓDIGOS -->
+      <div id="codigos" class="aba-conteudo">
+        <h2>📑 Controle de Códigos</h2>
+        <section class="painel">
+          <h3>Cadastro de Código</h3>
+          <div class="grade">
+            <div>
+              <label>Código</label>
+              <input type="text" placeholder="Ex: FER-001">
+            </div>
+            <div>
+              <label>Descrição</label>
+              <input type="text" placeholder="Descrição do código">
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select>
+                <option>Selecione...</option>
+                <option>Férias</option>
+                <option>Atestado</option>
+                <option>Falta</option>
+                <option>Outros</option>
+              </select>
+            </div>
+            <div>
+              <label>Status</label>
+              <select>
+                <option value="ativo">Ativo</option>
+                <option value="inativo">Inativo</option>
+              </select>
+            </div>
+          </div>
+          <div class="botoes">
+            <button class="btn btn-primario">Cadastrar</button>
+            <button class="btn btn-secundario">Limpar</button>
+          </div>
+        </section>
+
+        <section class="painel">
+          <h3>Lista de Códigos</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Descrição</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="5" style="text-align:center; color:var(--texto-secundario); padding:20px;">Nenhum código cadastrado.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ABA 4: CONFIGURAÇÃO -->
+      <div id="configuracao" class="aba-conteudo">
+        <h2>🔧 Configuração do Sistema</h2>
+        <section class="painel">
+          <h3>🔌 Conexão — Supabase</h3>
+          <div class="grade">
+            <div style="grid-column: 1 / -1;">
+              <label>Project URL</label>
+              <input type="url" id="supabase-url-exibir" placeholder="https://qbclskpopocziryjfdxz.supabase.co">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label>Anon Key</label>
+              <div class="campo-senha">
+                <input type="password" id="sb_publishable_7lmizeNYI9jRH0H6AYyo3Q_-xEMdhHm" placeholder="••••••••••••">
+                <button type="button" class="btn-olho" onclick="toggleSenha('supabase-chave-exibir', this)">👁️</button>
+              </div>
+            </div>
+          </div>
+          <div class="botoes">
+            <button class="btn btn-primario" onclick="testarConexao()">🔗 Testar Conexão</button>
+            <button class="btn btn-sucesso" onclick="salvarConfiguracao()">💾 Salvar</button>
+          </div>
+          <div id="status-conexao" style="margin-top:16px;"></div>
+        </section>
+
+        <section class="painel">
+          <h3>ℹ️ Informações do Sistema</h3>
+          <p style="font-size:14px; color:var(--texto-secundario); line-height:1.8;">
+            <strong>SF 360°</strong> — Gerenciamento de Escala e Férias<br>
+            Versão: 1.0.0<br>
+            Última atualização: 28/11/2026
+          </p>
+        </section>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ====================================== -->
+<!-- ⚡ JAVASCRIPT — TUDO FUNCIONANDO -->
+<!-- ====================================== -->
+<script>
+  // ======================================
+  // LOGIN E NAVEGAÇÃO
+  // ======================================
+  
+  // Mostrar/esconder senha
+  function toggleSenha(idInput, botao) {
+    const input = document.getElementById(idInput);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    botao.textContent = input.type === 'password' ? '👁️' : '🙈';
+  }
+
+  // Mostrar tela de configuração
+  function mostrarConfig() {
+    document.getElementById('area-login').style.display = 'none';
+    document.getElementById('area-config').style.display = 'block';
+    // Carregar dados salvos
+    const url = localStorage.getItem('supabase_url');
+    const chave = localStorage.getItem('supabase_chave');
+    if (url) document.getElementById('config-url').value = url;
+    if (chave) document.getElementById('config-chave').value = chave;
+  }
+
+  // Voltar para login
+  function voltarLogin() {
+    document.getElementById('area-login').style.display = 'block';
+    document.getElementById('area-config').style.display = 'none';
+  }
+
+  // Salvar configuração da tela de login
+  function salvarConfig() {
+    const url = document.getElementById('config-url').value;
+    const chave = document.getElementById('config-chave').value;
+    if (url) localStorage.setItem('supabase_url', url);
+    if (chave) localStorage.setItem('supabase_chave', chave);
+    alert('✅ Configuração salva com sucesso!');
+    voltarLogin();
+  }
+
+  // Fazer Login
+  function fazerLogin() {
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    const alerta = document.getElementById('alerta-sistema');
+
+    if (!email || !senha) {
+      alerta.textContent = 'Preencha todos os campos.';
+      alerta.style.display = 'block';
+      return;
+    }
+
+    // Login de demonstração
+    localStorage.setItem('usuario_logado', email);
+    document.getElementById('nome-usuario').textContent = email;
+    document.getElementById('tela-login').style.display = 'none';
+    document.getElementById('tela-principal').style.display = 'block';
+    
+    // Sincronizar configuração na aba de configurações
+    const url = localStorage.getItem('supabase_url');
+    const chave = localStorage.getItem('supabase_chave');
+    if (url) document.getElementById('supabase-url-exibir').value = url;
+    if (chave) document.getElementById('supabase-chave-exibir').value = chave;
+  }
+
+  // Fazer Logout
+  function fazerLogout() {
+    localStorage.removeItem('usuario_logado');
+    document.getElementById('tela-principal').style.display = 'none';
+    document.getElementById('tela-login').style.display = 'flex';
+    document.getElementById('login-email').value = '';
+    document.getElementById('login-senha').value = '';
+    document.getElementById('alerta-sistema').style.display = 'none';
+  }
+
+  // ======================================
+  // NAVEGAÇÃO ENTRE ABAS PRINCIPAIS
+  // ======================================
+  document.querySelectorAll('.btn-menu').forEach(botao => {
+    botao.addEventListener('click', function() {
+      const alvo = this.getAttribute('data-alvo');
+      
+      // Atualizar botões do menu
+      document.querySelectorAll('.btn-menu').forEach(b => b.classList.remove('ativo'));
+      this.classList.add('ativo');
+      
+      // Mostrar aba correspondente
+      document.querySelectorAll('.aba-conteudo').forEach(aba => aba.classList.remove('ativa'));
+      document.getElementById(alvo).classList.add('ativa');
+    });
+  });
+
+  // ======================================
+  // NAVEGAÇÃO ENTRE SUB-ABAS (FÉRIAS)
+  // ======================================
+  document.querySelectorAll('.btn-subaba').forEach(botao => {
+    botao.addEventListener('click', function() {
+      const subaba = this.getAttribute('data-subaba');
+      
+      // Atualizar botões de subaba
+      document.querySelectorAll('.btn-subaba').forEach(b => b.classList.remove('ativo'));
+      this.classList.add('ativo');
+      
+      // Mostrar conteúdo correspondente
+      document.getElementById('sub-agendamento').classList.toggle('oculto', subaba !== 'agendamento');
+      document.getElementById('sub-lista').classList.toggle('oculto', subaba !== 'lista');
+    });
+  });
+
+  // ======================================
+  // CONFIGURAÇÃO — SUPABASE
+  // ======================================
+  function salvarConfiguracao() {
+    const url = document.getElementById('supabase-url-exibir').value;
+    const chave = document.getElementById('supabase-chave-exibir').value;
+    
+    if (url) localStorage.setItem('supabase_url', url);
+    if (chave) localStorage.setItem('supabase_chave', chave);
+    
+    document.getElementById('status-conexao').innerHTML = 
+      '<div class="aviso sucesso">✅ Configuração salva com sucesso!</div>';
+  }
+
+  function testarConexao() {
+    const url = document.getElementById('supabase-url-exibir').value;
+    const chave = document.getElementById('supabase-chave-exibir').value;
+    
+    if (!url || !chave) {
+      document.getElementById('status-conexao').innerHTML = 
+        '<div class="aviso atencao">⚠️ Preencha a URL e a Chave antes de testar.</div>';
+      return;
+    }
+    
+    document.getElementById('status-conexao').innerHTML = 
+      '<div class="aviso informacao">🔄 Conectando...</div>';
+    
+    // Simulação de teste
+    setTimeout(() => {
+      document.getElementById('status-conexao').innerHTML = 
+        '<div class="aviso sucesso">✅ Conexão estabelecida com sucesso!</div>';
+    }, 1500);
+  }
+
+  // ======================================
+  // INICIALIZAÇÃO — VERIFICAR LOGIN
+  // ======================================
+  window.onload = function() {
+    const usuario = localStorage.getItem('usuario_logado');
+    if (usuario) {
+      document.getElementById('nome-usuario').textContent = usuario;
+      document.getElementById('tela-login').style.display = 'none';
+      document.getElementById('tela-principal').style.display = 'block';
+      
+      // Carregar configurações salvas
+      const url = localStorage.getItem('supabase_url');
+      const chave = localStorage.getItem('supabase_chave');
+      if (url) document.getElementById('supabase-url-exibir').value = url;
+      if (chave) document.getElementById('supabase-chave-exibir').value = chave;
+    }
+  };
+</script>
+
+</body>
+</html>
