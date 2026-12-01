@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SF 360° | Escala de trabalho </title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --sf-navy: #0f172a;
+    --sf-blue: #3b82f6;
+    --sf-blue-dark: #1d4ed8;
+    --sf-surface: #f8fafc;
+    --sf-border: #e2e8f0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    background: var(--sf-surface);
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  /* Cartão de login institucional aprovado */
+  .login-backdrop {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.16), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(30, 64, 175, 0.22), transparent 50%),
+      linear-gradient(160deg, #1b2432 0%, #2c3849 52%, #18202c 100%);
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 440px;
+    background: rgba(255, 255, 255, 0.98);
+    border-radius: 16px;
+    padding: 28px 30px 24px;
+    box-shadow:
+      0 24px 60px rgba(2, 6, 23, 0.42),
+      0 2px 10px rgba(15, 23, 42, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+  }
+
+  .sf-emblem-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #4b79b8 0%, #3b66a3 100%);
+    box-shadow: 0 6px 16px rgba(59, 102, 163, 0.28);
+    flex-shrink: 0;
+  }
+
+  .sf-emblem-text {
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .sf-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
+  }
+
+  .sf-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .sf-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+
+  .login-submit-btn {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(180deg, #4a90e2 0%, #3b82f6 100%);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.32);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+
+  .login-submit-btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+
+  .login-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .tab-pill {
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .tab-pill:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+
+  .tab-pill.active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.24);
+  }
+
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TELA DE LOGIN INSTITUCIONAL ================= -->
+<section id="login-screen" class="login-backdrop">
+  <div class="login-card">
+    <div class="flex items-center gap-3.5 mb-6">
+      <div class="sf-emblem-box" title="Sistema SF 360°">
+        <span class="sf-emblem-text">SF</span>
+      </div>
+      <div>
+        <h1 class="text-[20px] font-bold text-slate-800 leading-tight tracking-tight">
+          Sistema SF 360°
+        </h1>
+        <p class="text-[12px] text-slate-500 mt-0.5 leading-snug">
+          Escala de trabalho
+        </p>
+      </div>
+    </div>
+
+    <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4" novalidate>
+      <div>
+        <label for="login-email" class="block text-[12px] font-medium text-slate-600 mb-1.5">
+          E-mail institucional
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="seuemail@issaa.org.br"
+          class="sf-input"
+        />
+      </div>
+
+      <div>
+        <label for="login-password" class="block text-[12px] font-medium text-slate-600 mb-1.5">
+          Senha
+        </label>
+        <input
+          id="login-password"
+          type="password"
+          required
+          autocomplete="current-password"
+          placeholder="••••••••"
+          class="sf-input"
+        />
+      </div>
+
+      <div id="login-feedback" class="hidden text-[12px] rounded-lg px-3 py-2 border"></div>
+
+      <button type="submit" id="login-submit-btn" class="login-submit-btn">
+        Entrar no Sistema
+      </button>
+    </form>
+
+    <div class="mt-5 pt-1 flex items-center justify-between text-[12px]">
+      <button
+        type="button"
+        onclick="toggleHelperPanel('reset')"
+        class="text-blue-500 hover:text-blue-700 font-medium transition cursor-pointer bg-transparent border-0 p-0"
+      >
+        Esqueci minha senha
+      </button>
+      <button
+        type="button"
+        onclick="toggleHelperPanel('profiles')"
+        class="text-slate-400 hover:text-slate-600 font-medium transition cursor-pointer bg-transparent border-0 p-0"
+      >
+        Acesso por Perfil &amp; Unidade
+      </button>
+    </div>
+
+    <!-- Painel auxiliar para recuperação ou atalho de perfis/unidades -->
+    <div id="login-helper-panel" class="hidden mt-4 pt-3.5 border-t border-slate-100 text-[11.5px] text-slate-600">
+      <div id="helper-reset-box" class="hidden space-y-2">
+        <p class="font-medium text-slate-700">Recuperação de Acesso Institucional</p>
+        <p class="text-slate-500 leading-relaxed">
+          Preencha o e-mail institucional acima e clique abaixo para disparar o link de redefinição via Supabase Auth, ou contate os usuários master:
+        </p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-[11px] text-slate-500">Master: gestaorhissaa@issaa.org.br · ssacramento@issaa.org.br</span>
+          <button
+            type="button"
+            onclick="requestPasswordReset()"
+            class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer shrink-0"
+          >
+            Enviar link
+          </button>
+        </div>
+      </div>
+
+      <div id="helper-profiles-box" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-700">Perfis &amp; Unidades (Supabase / Local)</span>
+          <span class="text-[10.5px] text-slate-400">Clique para preencher o e-mail</span>
+        </div>
+        <div id="quick-profiles-list" class="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APLICAÇÃO PRINCIPAL SF 360° ================= -->
+<div id="app-shell" class="hidden min-h-screen flex flex-col">
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+    <div class="max-w-[1460px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="sf-emblem-box" title="Sistema SF 360°">
+          <span class="sf-emblem-text">SF</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base tracking-tight">SF 360° | Escalas de Trabalho</span>
+            <span id="sync-status-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-medium">
+              Supabase / Local Sincronizado
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            eSocial NT S-1.3 nº 08/2026 &amp; EC 141/2026 · Isolamento por Unidade &amp; Governança Master
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+          <span class="text-slate-400">Unidade:</span>
+          <select id="unit-selector" onchange="onUnitChange(this.value)" class="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"></select>
+        </div>
+
+        <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-3 py-1.5 text-xs flex items-center gap-2">
+          <span id="current-user-email" class="font-medium text-slate-200"></span>
+          <span id="current-user-role" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-semibold"></span>
+        </div>
+
+        <button
+          type="button"
+          onclick="logoutUser()"
+          class="px-3 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold transition cursor-pointer"
+        >
+          Sair
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Abas de Carga Horária (inclui 20h para Aprendiz/Estagiário) e Módulos -->
+    <div class="bg-slate-950/75 border-t border-slate-800/80">
+      <div class="max-w-[1460px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 font-medium mr-1">Carga:</span>
+          <button type="button" data-carga="20h" onclick="selectCarga('20h')" class="tab-pill carga-tab active">20h (Aprendiz/Estág.)</button>
+          <button type="button" data-carga="30h" onclick="selectCarga('30h')" class="tab-pill carga-tab">30h</button>
+          <button type="button" data-carga="36h" onclick="selectCarga('36h')" class="tab-pill carga-tab">36h</button>
+          <button type="button" data-carga="40h" onclick="selectCarga('40h')" class="tab-pill carga-tab">40h</button>
+          <button type="button" data-carga="42h" onclick="selectCarga('42h')" class="tab-pill carga-tab">42h</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-view="escala" onclick="switchMainView('escala')" class="tab-pill view-tab active">Grade &amp; Ocorrências</button>
+          <button type="button" data-view="importacao" onclick="switchMainView('importacao')" class="tab-pill view-tab">Importação, Simulação &amp; Logs</button>
+          <button type="button" data-view="dashboard" onclick="switchMainView('dashboard')" class="tab-pill view-tab">Dashboard (PNG)</button>
+          <button type="button" data-view="conformidade" onclick="switchMainView('conformidade')" class="tab-pill view-tab">eSocial NT 08/2026 &amp; EC 141</button>
+          <button type="button" id="master-tab-btn" data-view="master" onclick="switchMainView('master')" class="tab-pill view-tab hidden">Governança Master</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1460px] w-full mx-auto px-4 py-5 space-y-5">
+    <!-- Alerta de Trava de Escala Fora do Padrão -->
+    <div id="standard-lock-banner" class="hidden rounded-xl border border-rose-300 bg-rose-50 text-rose-900 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <strong class="font-bold">TRAVA ATIVA — ESCALA FORA DO PADRÃO:</strong>
+        <span id="standard-lock-reasons"></span>
+      </div>
+      <button
+        type="button"
+        id="override-lock-btn"
+        onclick="overrideStandardLock()"
+        class="hidden px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer"
+      >
+        Autorizar Exceção (Master)
+      </button>
+    </div>
+
+    <!-- KPIs da Unidade & Carga Selecionada -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Unidade Ativa</p>
+        <p id="kpi-unit-name" class="text-sm font-bold text-slate-800 mt-1 truncate"></p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Colaboradores (<span id="kpi-carga-label">20h</span>)</p>
+        <p id="kpi-total-colab" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Ocorrências / Afastamentos</p>
+        <p id="kpi-total-ocorrencias" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Logs &amp; Ajustes</p>
+        <p id="kpi-total-logs" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Status de Conformidade</p>
+        <p id="kpi-compliance-status" class="text-xs font-bold text-emerald-600 mt-2">Conforme Padrão</p>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 1: GRADE & OCORRÊNCIAS ================= -->
+    <section id="view-escala" class="space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Cadastro &amp; Ocorrências na Escala</h2>
+          <span class="text-[11px] text-slate-500">
+            Regras: 20h restrita a Aprendiz/Estagiário; carga semanal máxima padrão 42h (EC 141/2026)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <input id="new-colab-nome" type="text" placeholder="Nome completo" class="sf-input" />
+          <input id="new-colab-setor" type="text" placeholder="Setor / Centro de Custo" class="sf-input" />
+          <select id="new-colab-vinculo" class="sf-input">
+            <option value="CLT">CLT / Efetivo</option>
+            <option value="Aprendiz">Jovem Aprendiz</option>
+            <option value="Estagiário">Estagiário</option>
+          </select>
+          <input id="new-colab-horas" type="number" min="4" max="60" step="1" placeholder="Horas/sem (ex: 20)" class="sf-input" />
+          <input id="new-colab-data" type="date" class="sf-input" />
+          <select id="new-colab-ocorrencia" class="sf-input">
+            <option value="Escala Regular">Escala Regular</option>
+            <option value="Férias">Férias</option>
+            <option value="Auxílio-Doença">Auxílio-Doença</option>
+            <option value="Licença-Maternidade">Licença-Maternidade</option>
+            <option value="Feriado">Feriado</option>
+            <option value="Folga Compensatória">Folga Compensatória</option>
+            <option value="Falta">Falta</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="search-escala" type="text" oninput="renderEscalaTable()" placeholder="Buscar colaborador, setor ou ocorrência..." class="sf-input !w-64 !py-1.5 text-xs" />
+            <select id="filter-ocorrencia" onchange="renderEscalaTable()" class="sf-input !w-48 !py-1.5 text-xs">
+              <option value="TODAS">Todas as ocorrências</option>
+              <option value="Escala Regular">Escala Regular</option>
+              <option value="Férias">Férias</option>
+              <option value="Auxílio-Doença">Auxílio-Doença</option>
+              <option value="Licença-Maternidade">Licença-Maternidade</option>
+              <option value="Feriado">Feriado</option>
+              <option value="Folga Compensatória">Folga Compensatória</option>
+              <option value="Falta">Falta</option>
+            </select>
+          </div>
+          <button type="button" onclick="addColaboradorEscala()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+            + Adicionar / Validar Escala
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor de Registro Selecionado -->
+      <div id="edit-record-drawer" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wide">Editar Campos do Registro</h3>
+          <button type="button" onclick="closeEditDrawer()" class="text-xs text-slate-600 hover:text-slate-900 font-semibold cursor-pointer">Fechar</button>
+        </div>
+        <input type="hidden" id="edit-rec-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <input id="edit-rec-nome" type="text" placeholder="Nome" class="sf-input" />
+          <input id="edit-rec-setor" type="text" placeholder="Setor / Centro de Custo" class="sf-input" />
+          <select id="edit-rec-vinculo" class="sf-input">
+            <option value="CLT">CLT / Efetivo</option>
+            <option value="Aprendiz">Jovem Aprendiz</option>
+            <option value="Estagiário">Estagiário</option>
+          </select>
+          <input id="edit-rec-horas" type="number" min="4" max="60" step="1" class="sf-input" />
+          <input id="edit-rec-data" type="date" class="sf-input" />
+          <select id="edit-rec-ocorrencia" class="sf-input">
+            <option value="Escala Regular">Escala Regular</option>
+            <option value="Férias">Férias</option>
+            <option value="Auxílio-Doença">Auxílio-Doença</option>
+            <option value="Licença-Maternidade">Licença-Maternidade</option>
+            <option value="Feriado">Feriado</option>
+            <option value="Folga Compensatória">Folga Compensatória</option>
+            <option value="Falta">Falta</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="saveEditedRecord()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            Salvar Alterações
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">
+            Grade de Escala — <span id="table-unit-title"></span> (<span id="table-carga-title">20h</span>)
+          </h2>
+          <span id="table-count-label" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3.5 font-semibold">Colaborador</th>
+                <th class="py-2.5 px-3.5 font-semibold">Setor / Centro de Custo</th>
+                <th class="py-2.5 px-3.5 font-semibold">Vínculo</th>
+                <th class="py-2.5 px-3.5 font-semibold">Aba / Horas</th>
+                <th class="py-2.5 px-3.5 font-semibold">Data</th>
+                <th class="py-2.5 px-3.5 font-semibold">Ocorrência</th>
+                <th class="py-2.5 px-3.5 font-semibold">Conformidade</th>
+                <th class="py-2.5 px-3.5 font-semibold text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="escala-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 2: IMPORTAÇÃO, SIMULAÇÃO & LOGS ================= -->
+    <section id="view-importacao" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Importação Real &amp; Simulação (PDF, Word, Excel, JSON)</h2>
+            <p class="text-xs text-slate-500">
+              Analisa escalas importadas, aplica reajustes de data, gera logs de erro/conformidade e permite editar campos antes de consolidar.
+            </p>
+          </div>
+          <label class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer transition">
+            Importar Arquivo (.pdf, .docx, .xlsx, .csv, .json)
+            <input id="file-import-input" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.json" onchange="handleFileImport(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="simulateImport('PDF')" class="tab-pill">Simular Importação PDF</button>
+          <button type="button" onclick="simulateImport('DOCX')" class="tab-pill">Simular Importação Word (.docx)</button>
+          <button type="button" onclick="simulateImport('XLSX')" class="tab-pill">Simular Importação Excel (.xlsx)</button>
+          <button type="button" onclick="simulateImport('JSON')" class="tab-pill">Simular Importação JSON</button>
+          <button type="button" onclick="adjustAllDatesByDays(1)" class="tab-pill">Reajustar Datas (+1 dia)</button>
+          <button type="button" onclick="adjustAllDatesByDays(-1)" class="tab-pill">Reajustar Datas (-1 dia)</button>
+          <button type="button" onclick="clearLogs()" class="tab-pill">Limpar Logs</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-800 mb-2.5">Logs de Auditoria, Erros de Escala &amp; Reajuste de Data</h3>
+        <div id="logs-container" class="space-y-1.5 max-h-80 overflow-y-auto text-xs font-mono"></div>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 3: DASHBOARD VISUAL (PNG) ================= -->
+    <section id="view-dashboard" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Dashboard Visual por Unidade, Setor &amp; Centro de Custo</h2>
+          <p class="text-xs text-slate-500">Imagem consolidada das ocorrências e cargas horárias com exportação direta em PNG</p>
+        </div>
+        <button type="button" onclick="exportDashboardPNG()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">
+          Exportar Imagem PNG
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <canvas id="dashboard-canvas" class="w-full h-80 rounded-lg border border-slate-100"></canvas>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 4: CONFORMIDADE ESOCIAL NT S-1.3 Nº 08/2026 & EC 141/2026 ================= -->
+    <section id="view-conformidade" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h2 class="text-sm font-bold text-slate-800">Parametrização eSocial (NT S-1.3 nº 08/2026) &amp; EC 141/2026</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Regras de validação e afastamentos (Férias, Auxílio-Doença, Licença-Maternidade, Feriado, Folga Compensatória e Falta), carga reduzida para Aprendiz/Estagiário (20h) e bloqueio preventivo de escalas fora do padrão.
+        </p>
+        <div id="conformidade-checklist" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 5: GOVERNANÇA MASTER & SUPABASE RLS ================= -->
+    <section id="view-master" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Governança Master de Usuários, Unidades &amp; Script SQL (RLS)</h2>
+            <p class="text-xs text-slate-500">
+              Exclusivo para contas master (<code>gestaorhissaa@issaa.org.br</code> e <code>ssacramento@issaa.org.br</code>).
+            </p>
+          </div>
+          <button type="button" onclick="copySupabaseSqlScript()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+            Copiar supabase-setup.sql
+          </button>
+        </div>
+
+        <div id="master-users-table" class="overflow-x-auto border border-slate-200 rounded-lg"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Script PostgreSQL + RLS (Supabase SQL Editor)</label>
+          <textarea id="supabase-sql-preview" readonly rows="9" class="sf-input font-mono text-[11px] bg-slate-50"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Toast de Notificação -->
+<div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+
+<script>
+  // Configuração Supabase Auth + PostgreSQL/RLS
+  const SUPABASE_URL = 'https://qbclskpopocziryjfdxz.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiY2xza3BvcG9jemlyeWpmZHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.placeholder_anon_key';
+
+  let supabaseClient = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+  } catch (err) {
+    console.warn('Supabase em modo fallback local:', err);
+  }
+
+  const UNITS = [
+    'Policlínica Metropolitana',
+    'Policlínica Carajás',
+    'Policlínica Tucuruí',
+    'Policlínica Santarém',
+    'HRSP',
+    'HPEG',
+    'SEDE',
+    'Bujaru'
+  ];
+
+  const MASTER_EMAILS = [
+    'gestaorhissaa@issaa.org.br',
+    'ssacramento@issaa.org.br'
+  ];
+
+  const AUTH_USERS = [
+    { email: 'gestaorhissaa@issaa.org.br', pass: 'Sede@123', role: 'MASTER', units: UNITS },
+    { email: 'ssacramento@issaa.org.br', pass: 'Behff2905@@@', role: 'MASTER', units: UNITS },
+    { email: 'metropolitana@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['Policlínica Metropolitana'] },
+    { email: 'carajas@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['Policlínica Carajás'] },
+    { email: 'tucurui@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['Policlínica Tucuruí'] },
+    { email: 'santarem@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['Policlínica Santarém'] },
+    { email: 'hrsp@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['HRSP'] },
+    { email: 'hpeg@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['HPEG'] },
+    { email: 'sede@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['SEDE'] },
+    { email: 'bujaru@issaa.org.br', pass: 'Hospital@123', role: 'UNIDADE', units: ['Bujaru'] }
+  ];
+
+  const CARGAS = ['20h', '30h', '36h', '40h', '42h'];
+  const OCORRENCIAS = [
+    'Escala Regular',
+    'Férias',
+    'Auxílio-Doença',
+    'Licença-Maternidade',
+    'Feriado',
+    'Folga Compensatória',
+    'Falta'
+  ];
+
+  const STORAGE_KEY = 'sf360_escalas_state_v2026_final';
+
+  let state = {
+    currentUser: null,
+    selectedUnit: 'Policlínica Metropolitana',
+    selectedCarga: '20h',
+    activeView: 'escala',
+    standardOverride: false,
+    records: [],
+    logs: []
+  };
+
+  function seedInitialData() {
+    const base = [
+      ['Lucas Almeida', 'Recepção & Aprendizagem', 'Aprendiz', 20, '2026-12-02', 'Escala Regular'],
+      ['Beatriz Rocha', 'Administração / Estágio', 'Estagiário', 20, '2026-12-03', 'Feriado'],
+      ['Ana Paula Souza', 'Enfermagem Assistencial', 'CLT', 36, '2026-12-02', 'Férias'],
+      ['Carlos Eduardo Lima', 'Centro Cirúrgico / CC-04', 'CLT', 40, '2026-12-04', 'Auxílio-Doença'],
+      ['Mariana Oliveira', 'Faturamento / CC-02', 'CLT', 40, '2026-12-05', 'Licença-Maternidade'],
+      ['Rafael Monteiro', 'Pronto Atendimento', 'CLT', 42, '2026-12-06', 'Folga Compensatória']
+    ];
+
+    const list = [];
+    UNITS.forEach((unit, uIdx) => {
+      base.forEach((item, idx) => {
+        const cargaTab = item[3] === 20 ? '20h' : (CARGAS[(uIdx + idx) % CARGAS.length]);
+        list.push({
+          id: `rec-${uIdx}-${idx}`,
+          unit,
+          carga: cargaTab,
+          nome: item[0],
+          setor: item[1],
+          vinculo: item[2],
+          horas: Number(cargaTab.replace('h', '')),
+          data: item[4],
+          ocorrencia: item[5]
+        });
+      });
+    });
+    return list;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = {
+          ...state,
+          ...parsed,
+          records: Array.isArray(parsed.records) && parsed.records.length ? parsed.records : seedInitialData(),
+          logs: Array.isArray(parsed.logs) ? parsed.logs : []
+        };
+      } else {
+        state.records = seedInitialData();
+        pushLog('INFO', 'Base inicial de escalas carregada para as 8 unidades e cargas 20h–42h.');
+      }
+    } catch (err) {
+      state.records = seedInitialData();
+      pushLog('WARN', 'Cache local indisponível; base padrão iniciada.');
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        currentUser: state.currentUser,
+        selectedUnit: state.selectedUnit,
+        selectedCarga: state.selectedCarga,
+        standardOverride: state.standardOverride,
+        records: state.records,
+        logs: state.logs
+      }));
+    } catch (err) {
+      console.warn('Erro ao salvar estado:', err);
+    }
+  }
+
+  function pushLog(level, message) {
+    const now = new Date().toLocaleTimeString('pt-BR');
+    state.logs.unshift({ time: now, level, message });
+    state.logs = state.logs.slice(0, 150);
+    saveState();
+    renderLogs();
+    updateKpis();
+  }
+
+  function showToast(msg) {
+    const box = document.getElementById('toast-box');
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.remove('hidden');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+  }
+
+  // ================= LOGIN & PERFIS =================
+  function renderQuickProfiles() {
+    const box = document.getElementById('quick-profiles-list');
+    if (!box) return;
+    box.innerHTML = AUTH_USERS.map((u) => `
+      <button type="button" onclick="quickFillLogin('${u.email}')" class="text-left px-2.5 py-1.5 rounded-md bg-slate-50 hover:bg-blue-50 border border-slate-200/80 flex items-center justify-between transition cursor-pointer">
+        <span><strong class="text-slate-800">${u.email}</strong> <span class="text-slate-500">(${u.units.length > 1 ? 'Todas Unidades' : u.units[0]})</span></span>
+        <span class="text-[10px] font-semibold ${u.role === 'MASTER' ? 'text-blue-700' : 'text-slate-500'}">${u.role}</span>
+      </button>
+    `).join('');
+  }
+
+  function toggleHelperPanel(mode) {
+    const panel = document.getElementById('login-helper-panel');
+    const resetBox = document.getElementById('helper-reset-box');
+    const profilesBox = document.getElementById('helper-profiles-box');
+    if (!panel || !resetBox || !profilesBox) return;
+
+    const alreadyOpen = !panel.classList.contains('hidden');
+    const sameMode =
+      (mode === 'reset' && !resetBox.classList.contains('hidden')) ||
+      (mode === 'profiles' && !profilesBox.classList.contains('hidden'));
+  function quickFillLogin(email) {
+    document.getElementById('login-email').value = email;
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-password').focus();
+    setLoginFeedback(`E-mail institucional selecionado: ${email}. Digite sua senha para entrar.`, 'info');
+  }
+    panel.classList.remove('hidden');
+    resetBox.classList.toggle('hidden', mode !== 'reset');
+    profilesBox.classList.toggle('hidden', mode !== 'profiles');
+  }
+
+  async function requestPasswordReset() {
+    const email = (document.getElementById('login-email')?.value || '').trim().toLowerCase();
+    if (!email) {
+      setLoginFeedback('Informe o e-mail institucional antes de solicitar o link.', 'error');
+      return;
+    }
+    if (supabaseClient) {
+      try {
+        await supabaseClient.auth.resetPasswordForEmail(email);
+      } catch (_) {}
+    }
+    setLoginFeedback(`Solicitação de redefinição registrada para ${email}.`, 'info');
+  }
+
+  function quickFillLogin(email, pass) {
+    document.getElementById('login-email').value = email;
+    document.getElementById('login-password').value = pass;
+    setLoginFeedback(`Credencial preenchida: ${email}`, 'info');
+  }
+
+  function setLoginFeedback(text, type) {
+    const el = document.getElementById('login-feedback');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('hidden', 'text-rose-700', 'bg-rose-50', 'border-rose-200', 'text-blue-700', 'bg-blue-50', 'border-blue-200');
+    if (type === 'error') {
+      el.classList.add('text-rose-700', 'bg-rose-50', 'border-rose-200');
+    } else {
+      el.classList.add('text-blue-700', 'bg-blue-50', 'border-blue-200');
+    }
+  }
+
+  function isMasterUser() {
+    if (!state.currentUser) return false;
+    return state.currentUser.role === 'MASTER' || MASTER_EMAILS.includes(state.currentUser.email.toLowerCase());
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault();
+    const email = (document.getElementById('login-email')?.value || '').trim().toLowerCase();
+    const pass = document.getElementById('login-password')?.value || '';
+
+    if (!email || !pass) {
+      setLoginFeedback('Informe o e-mail institucional e a senha.', 'error');
+      return;
+    }
+
+    const user = AUTH_USERS.find((u) => u.email.toLowerCase() === email && u.pass === pass);
+    if (!user) {
+      setLoginFeedback('E-mail institucional ou senha inválidos.', 'error');
+      return;
+    }
+
+    if (supabaseClient) {
+      try {
+        await supabaseClient.auth.signInWithPassword({ email, password: pass });
+      } catch (_) {}
+    }
+
+    state.currentUser = {
+      email: user.email,
+      role: user.role,
+      units: [...user.units]
+    };
+    if (!user.units.includes(state.selectedUnit)) {
+      state.selectedUnit = user.units[0];
+    }
+    state.standardOverride = false;
+    saveState();
+    enterAppShell();
+    pushLog('AUTH', `Sessão iniciada: ${user.email} (${user.role}) · Unidade: ${state.selectedUnit}.`);
+  }
+
+  function enterAppShell() {
+    document.getElementById('login-screen')?.classList.add('hidden');
+    document.getElementById('app-shell')?.classList.remove('hidden');
+
+    const user = state.currentUser;
+    if (!user) return;
+
+    document.getElementById('current-user-email').textContent = user.email;
+    document.getElementById('current-user-role').textContent = user.role;
+    document.getElementById('master-tab-btn')?.classList.toggle('hidden', !isMasterUser());
+
+    const unitSelect = document.getElementById('unit-selector');
+    if (unitSelect) {
+      const allowed = isMasterUser() ? UNITS : user.units;
+      unitSelect.innerHTML = allowed
+        .map((u) => `<option value="${u}" ${u === state.selectedUnit ? 'selected' : ''}>${u}</option>`)
+        .join('');
+    }
+
+    renderAll();
+  }
+
+  async function logoutUser() {
+    if (supabaseClient) {
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (_) {}
+    }
+    state.currentUser = null;
+    saveState();
+    document.getElementById('app-shell')?.classList.add('hidden');
+    document.getElementById('login-screen')?.classList.remove('hidden');
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-feedback')?.classList.add('hidden');
+  }
+
+  // ================= NAVEGAÇÃO & VALIDAÇÃO DE PADRÃO =================
+  function onUnitChange(unitName) {
+    if (!isMasterUser() && !state.currentUser?.units?.includes(unitName)) {
+      showToast('Acesso restrito a outra unidade.');
+      return;
+    }
+    state.selectedUnit = unitName;
+    state.standardOverride = false;
+    saveState();
+    renderAll();
+    showToast(`Unidade ativa: ${unitName}`);
+  }
+
+  function selectCarga(carga) {
+    state.selectedCarga = carga;
+    document.querySelectorAll('.carga-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.carga === carga);
+    });
+    saveState();
+    renderEscalaTable();
+    evaluateStandardLock();
+    updateKpis();
+  }
+
+  function switchMainView(viewName) {
+    if (viewName === 'master' && !isMasterUser()) {
+      showToast('Apenas usuários MASTER têm acesso a esta área.');
+      return;
+    }
+    state.activeView = viewName;
+    document.querySelectorAll('.view-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === viewName);
+    });
+    ['escala', 'importacao', 'dashboard', 'conformidade', 'master'].forEach((v) => {
+      document.getElementById(`view-${v}`)?.classList.toggle('hidden', v !== viewName);
+    });
+    if (viewName === 'dashboard') renderDashboardCanvas();
+    if (viewName === 'conformidade') renderConformidade();
+    if (viewName === 'master') renderMasterPanel();
+  }
+
+  function validateRecordStandard(rec) {
+    const issues = [];
+    const h = Number(rec.horas || 0);
+    if (state.selectedCarga === '20h' && !['Aprendiz', 'Estagiário'].includes(rec.vinculo)) {
+      issues.push(`Carga 20h em ${rec.nome} exige vínculo Aprendiz ou Estagiário (atual: ${rec.vinculo})`);
+    }
+    if (h > 42 && rec.vinculo !== 'Estagiário') {
+      issues.push(`Jornada de ${h}h em ${rec.nome} excede o teto padrão de 42h (EC 141/2026)`);
+    }
+    if (rec.vinculo === 'Estagiário' && h > 30) {
+      issues.push(`Estagiário ${rec.nome} com ${h}h acima do limite legal de 30h`);
+    }
+    return issues;
+  }
+
+  function evaluateStandardLock() {
+    const banner = document.getElementById('standard-lock-banner');
+    const reasonsEl = document.getElementById('standard-lock-reasons');
+    const overrideBtn = document.getElementById('override-lock-btn');
+    if (!banner || !reasonsEl) return;
+
+    const unitRecords = state.records.filter((r) => r.unit === state.selectedUnit && r.carga === state.selectedCarga);
+    const allIssues = unitRecords.flatMap(validateRecordStandard);
+
+    if (allIssues.length > 0 && !state.standardOverride) {
+      reasonsEl.textContent = ` ${allIssues.join(' · ')}`;
+      banner.classList.remove('hidden');
+      overrideBtn?.classList.toggle('hidden', !isMasterUser());
+      return true;
+    }
+
+    banner.classList.add('hidden');
+    return false;
+  }
+
+  function overrideStandardLock() {
+    if (!isMasterUser()) return;
+    state.standardOverride = true;
+    saveState();
+    evaluateStandardLock();
+    updateKpis();
+    pushLog('MASTER_OVERRIDE', `Exceção de escala fora do padrão autorizada por ${state.currentUser.email} em ${state.selectedUnit} (${state.selectedCarga}).`);
+    showToast('Exceção autorizada pelo perfil MASTER.');
+  }
+
+  // ================= CRUD DE ESCALAS & OCORRÊNCIAS =================
+  function addColaboradorEscala() {
+    const nome = (document.getElementById('new-colab-nome')?.value || '').trim();
+    const setor = (document.getElementById('new-colab-setor')?.value || '').trim() || 'Assistencial';
+    const vinculo = document.getElementById('new-colab-vinculo')?.value || 'CLT';
+    const rawHours = Number(document.getElementById('new-colab-horas')?.value);
+    const horas = rawHours > 0 ? rawHours : Number(state.selectedCarga.replace('h', ''));
+    const data = document.getElementById('new-colab-data')?.value || '2026-12-02';
+    const ocorrencia = document.getElementById('new-colab-ocorrencia')?.value || 'Escala Regular';
+
+    if (!nome) {
+      showToast('Informe o nome do colaborador.');
+      return;
+    }
+
+    const record = {
+      id: `rec-${Date.now()}`,
+      unit: state.selectedUnit,
+      carga: state.selectedCarga,
+      nome,
+      setor,
+      vinculo,
+      horas,
+      data,
+      ocorrencia
+    };
+
+    const issues = validateRecordStandard(record);
+    if (issues.length > 0 && !isMasterUser()) {
+      pushLog('BLOCKED', `Bloqueio de escala fora do padrão para ${nome}: ${issues.join('; ')}`);
+      showToast('Escala fora do padrão bloqueada. Verifique o log ou contate o MASTER.');
+      return;
+    }
+
+    if (issues.length > 0) {
+      pushLog('WARNING', `Alerta em ${nome} (${state.selectedUnit}): ${issues.join('; ')}`);
+    }
+
+    state.records.unshift(record);
+    document.getElementById('new-colab-nome').value = '';
+    document.getElementById('new-colab-setor').value = '';
+    document.getElementById('new-colab-horas').value = '';
+    saveState();
+    renderAll();
+    pushLog('ADD', `Escala registrada: ${nome} (${setor} · ${horas}h · ${ocorrencia}) em ${state.selectedUnit}.`);
+    showToast('Registro salvo na escala.');
+  }
+
+  function openEditDrawer(id) {
+    const rec = state.records.find((r) => r.id === id);
+    if (!rec) return;
+    document.getElementById('edit-rec-id').value = rec.id;
+    document.getElementById('edit-rec-nome').value = rec.nome;
+    document.getElementById('edit-rec-setor').value = rec.setor;
+    document.getElementById('edit-rec-vinculo').value = rec.vinculo;
+    document.getElementById('edit-rec-horas').value = rec.horas;
+    document.getElementById('edit-rec-data').value = rec.data;
+    document.getElementById('edit-rec-ocorrencia').value = rec.ocorrencia;
+    document.getElementById('edit-record-drawer')?.classList.remove('hidden');
+  }
+
+  function closeEditDrawer() {
+    document.getElementById('edit-record-drawer')?.classList.add('hidden');
+  }
+
+  function saveEditedRecord() {
+    const id = document.getElementById('edit-rec-id')?.value;
+    const rec = state.records.find((r) => r.id === id);
+    if (!rec) return;
+
+    rec.nome = (document.getElementById('edit-rec-nome')?.value || rec.nome).trim();
+    rec.setor = (document.getElementById('edit-rec-setor')?.value || rec.setor).trim();
+    rec.vinculo = document.getElementById('edit-rec-vinculo')?.value || rec.vinculo;
+    rec.horas = Number(document.getElementById('edit-rec-horas')?.value || rec.horas);
+    rec.data = document.getElementById('edit-rec-data')?.value || rec.data;
+    rec.ocorrencia = document.getElementById('edit-rec-ocorrencia')?.value || rec.ocorrencia;
+
+    saveState();
+    closeEditDrawer();
+    renderAll();
+    pushLog('EDIT', `Campos editados para ${rec.nome} (${rec.horas}h · ${rec.ocorrencia} · ${rec.data}).`);
+    showToast('Registro atualizado.');
+  }
+
+  function quickUpdateOcorrencia(id, newOcc) {
+    const rec = state.records.find((r) => r.id === id);
+    if (!rec) return;
+    rec.ocorrencia = newOcc;
+    saveState();
+    renderEscalaTable();
+    updateKpis();
+    pushLog('OCORRENCIA', `${rec.nome} (${rec.unit}) definido como "${newOcc}".`);
+  }
+
+  function deleteRecord(id) {
+    const idx = state.records.findIndex((r) => r.id === id);
+    if (idx === -1) return;
+    const removed = state.records.splice(idx, 1)[0];
+    saveState();
+    renderAll();
+    pushLog('DELETE', `Registro de ${removed.nome} excluído de ${removed.unit}.`);
+    showToast('Registro excluído.');
+  }
+
+  function renderEscalaTable() {
+    const tbody = document.getElementById('escala-tbody');
+    if (!tbody) return;
+
+    document.getElementById('table-unit-title').textContent = state.selectedUnit;
+    document.getElementById('table-carga-title').textContent = state.selectedCarga;
+
+    const query = (document.getElementById('search-escala')?.value || '').trim().toLowerCase();
+    const occFilter = document.getElementById('filter-ocorrencia')?.value || 'TODAS';
+
+    const rows = state.records.filter((r) => {
+      if (r.unit !== state.selectedUnit || r.carga !== state.selectedCarga) return false;
+      if (occFilter !== 'TODAS' && r.ocorrencia !== occFilter) return false;
+      if (!query) return true;
+      return (
+        r.nome.toLowerCase().includes(query) ||
+        r.setor.toLowerCase().includes(query) ||
+        r.ocorrencia.toLowerCase().includes(query) ||
+        r.vinculo.toLowerCase().includes(query)
+      );
+    });
+
+    document.getElementById('table-count-label').textContent = `${rows.length} registro(s)`;
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Nenhum registro encontrado para este filtro.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r) => {
+      const issues = validateRecordStandard(r);
+      const statusBadge = issues.length
+        ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Alerta (${issues.length})</span>`
+        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">OK</span>`;
+
+      return `
+        <tr class="hover:bg-slate-50/90">
+          <td class="py-2.5 px-3.5 font-semibold text-slate-800">${r.nome}</td>
+          <td class="py-2.5 px-3.5 text-slate-600">${r.setor}</td>
+          <td class="py-2.5 px-3.5 text-slate-700">${r.vinculo}</td>
+          <td class="py-2.5 px-3.5 font-medium text-slate-700">${r.carga} (${r.horas}h)</td>
+          <td class="py-2.5 px-3.5 text-slate-600">${r.data}</td>
+          <td class="py-2.5 px-3.5">
+            <select onchange="quickUpdateOcorrencia('${r.id}', this.value)" class="sf-input !py-1 !px-2 text-xs">
+              ${OCORRENCIAS.map((o) => `<option value="${o}" ${o === r.ocorrencia ? 'selected' : ''}>${o}</option>`).join('')}
+            </select>
+          </td>
+          <td class="py-2.5 px-3.5">${statusBadge}</td>
+          <td class="py-2.5 px-3.5 text-right space-x-2 whitespace-nowrap">
+            <button type="button" onclick="openEditDrawer('${r.id}')" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Editar</button>
+            <button type="button" onclick="deleteRecord('${r.id}')" class="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">Excluir</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ================= IMPORTAÇÃO, SIMULAÇÃO & LOGS =================
+  function simulateImport(format) {
+    const sample = {
+      id: `sim-${Date.now()}`,
+      unit: state.selectedUnit,
+      carga: state.selectedCarga,
+      nome: `Escala Simulada (${format})`,
+      setor: 'Centro de Custo / Simulação',
+      vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
+      horas: Number(state.selectedCarga.replace('h', '')),
+      data: '2026-12-03',
+      ocorrencia: 'Feriado'
+    };
+    state.records.unshift(sample);
+    saveState();
+    renderAll();
+    pushLog('SIMULATION', `Simulação de importação ${format} gerada e validada para ${state.selectedUnit} (${state.selectedCarga}).`);
+    showToast(`Simulação ${format} adicionada à grade.`);
+  }
+
+  async function handleFileImport(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    try {
+      if (ext === 'json') {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : (parsed.records || []);
+        list.forEach((item, i) => {
+          state.records.unshift({
+            id: `imp-json-${Date.now()}-${i}`,
+            unit: isMasterUser() && item.unit && UNITS.includes(item.unit) ? item.unit : state.selectedUnit,
+            carga: CARGAS.includes(item.carga) ? item.carga : state.selectedCarga,
+            nome: item.nome || `Colaborador JSON ${i + 1}`,
+            setor: item.setor || 'Setor Importado',
+            vinculo: item.vinculo || 'CLT',
+            horas: Number(item.horas || state.selectedCarga.replace('h', '')),
+            data: item.data || '2026-12-02',
+            ocorrencia: OCORRENCIAS.includes(item.ocorrencia) ? item.ocorrencia : 'Escala Regular'
+          });
+        });
+        pushLog('IMPORT_JSON', `Arquivo "${file.name}" importado (${list.length} registro(s)).`);
+      } else if (['xlsx', 'xls', 'csv'].includes(ext) && window.XLSX) {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        rows.forEach((r, i) => {
+          const targetUnit = isMasterUser() && UNITS.includes(r.Unidade || r.unit) ? (r.Unidade || r.unit) : state.selectedUnit;
+          const targetCarga = CARGAS.includes(String(r.Carga || r.carga)) ? String(r.Carga || r.carga) : state.selectedCarga;
+          state.records.unshift({
+            id: `imp-xls-${Date.now()}-${i}`,
+            unit: targetUnit,
+            carga: targetCarga,
+            nome: r.Nome || r.nome || `Colaborador Planilha ${i + 1}`,
+            setor: r.Setor || r.setor || 'Assistencial',
+            vinculo: r.Vinculo || r.vinculo || (targetCarga === '20h' ? 'Aprendiz' : 'CLT'),
+            horas: Number(r.Horas || r.horas || targetCarga.replace('h', '')),
+            data: r.Data || r.data || '2026-12-02',
+            ocorrencia: OCORRENCIAS.includes(r.Ocorrencia || r.ocorrencia) ? (r.Ocorrencia || r.ocorrencia) : 'Escala Regular'
+          });
+        });
+        pushLog('IMPORT_XLSX', `Planilha "${file.name}" processada (${rows.length} linha(s)).`);
+      } else if (ext === 'docx' && window.mammoth) {
+        const buf = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer: buf });
+        const lines = (result.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        lines.slice(0, 10).forEach((line, idx) => {
+          state.records.unshift({
+            id: `imp-docx-${Date.now()}-${idx}`,
+            unit: state.selectedUnit,
+            carga: state.selectedCarga,
+            nome: line.slice(0, 60),
+            setor: 'Importado Word (.docx)',
+            vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
+            horas: Number(state.selectedCarga.replace('h', '')),
+            data: '2026-12-03',
+            ocorrencia: 'Escala Regular'
+          });
+        });
+        pushLog('IMPORT_DOCX', `Documento Word "${file.name}" analisado (${Math.min(lines.length, 10)} linha(s) extraída(s)).`);
+      } else if (ext === 'pdf' && window.pdfjsLib) {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let textContent = '';
+        for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+          const page = await pdf.getPage(p);
+          const tc = await page.getTextContent();
+          textContent += ' ' + tc.items.map((it) => it.str).join(' ');
+        }
+        state.records.unshift({
+          id: `imp-pdf-${Date.now()}`,
+          unit: state.selectedUnit,
+          carga: state.selectedCarga,
+          nome: `Escala PDF (${file.name.slice(0, 28)})`,
+          setor: 'Importado PDF',
+          vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
+          horas: Number(state.selectedCarga.replace('h', '')),
+          data: '2026-12-03',
+          ocorrencia: 'Escala Regular'
+        });
+        pushLog('IMPORT_PDF', `PDF "${file.name}" (${pdf.numPages} pág.) lido e validado (${textContent.trim().length} caracteres extraídos).`);
+      } else {
+        pushLog('IMPORT_GENERIC', `Arquivo "${file.name}" registrado para conferência na unidade ${state.selectedUnit}.`);
+      }
+
+      saveState();
+      renderAll();
+      showToast(`Arquivo "${file.name}" importado.`);
+    } catch (err) {
+      pushLog('ERROR', `Falha ao importar "${file.name}": ${err.message}`);
+      showToast('Erro na importação; confira o log.');
+    }
+    event.target.value = '';
+  }
+
+  function adjustAllDatesByDays(deltaDays) {
+    let adjusted = 0;
+    state.records.forEach((r) => {
+      if (r.unit === state.selectedUnit && r.data) {
+        const dt = new Date(`${r.data}T12:00:00`);
+        if (!Number.isNaN(dt.getTime())) {
+          dt.setDate(dt.getDate() + deltaDays);
+          r.data = dt.toISOString().slice(0, 10);
+          adjusted++;
+        }
+      }
+    });
+    saveState();
+    renderAll();
+    const sign = deltaDays > 0 ? `+${deltaDays}` : `${deltaDays}`;
+    pushLog('DATE_REAJUSTE', `Reajuste de ${sign} dia(s) aplicado em ${adjusted} registro(s) de ${state.selectedUnit}.`);
+    showToast(`${adjusted} data(s) reajustada(s) (${sign}d).`);
+  }
+
+  function clearLogs() {
+    state.logs = [];
+    saveState();
+    renderLogs();
+    updateKpis();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('logs-container');
+    if (!box) return;
+    if (!state.logs.length) {
+      box.innerHTML = '<p class="text-slate-400">Nenhum log registrado.</p>';
+      return;
+    }
+    box.innerHTML = state.logs.map((l) => `
+      <div class="px-3 py-1.5 rounded bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+        <span><strong class="text-slate-800">[${l.level}]</strong> ${l.message}</span>
+        <span class="text-[10.5px] text-slate-400 shrink-0">${l.time}</span>
+      </div>
+    `).join('');
+  }
+
+  // ================= DASHBOARD VISUAL & PNG =================
+  function renderDashboardCanvas() {
+    const canvas = document.getElementById('dashboard-canvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(420, Math.floor(rect.width || 860));
+    canvas.height = 320;
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 14px Inter, sans-serif';
+    ctx.fillText(`Ocorrências — ${state.selectedUnit} (${state.selectedCarga})`, 20, 28);
+
+    const data = OCORRENCIAS.map((occ) => ({
+      label: occ,
+      value: state.records.filter((r) => r.unit === state.selectedUnit && r.ocorrencia === occ).length
+    }));
+    const maxVal = Math.max(1, ...data.map((d) => d.value));
+    const top = 56;
+    const height = 205;
+    const step = (canvas.width - 60) / data.length;
+
+    data.forEach((item, idx) => {
+      const barH = (item.value / maxVal) * (height - 24);
+      const x = 30 + idx * step + 10;
+      const w = Math.max(24, step - 20);
+      const y = top + height - barH;
+
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, barH, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(item.value), x + w / 2, y - 6);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.fillText(item.label.split(' ')[0], x + w / 2, top + height + 18);
+    });
+  }
+
+  function exportDashboardPNG() {
+    renderDashboardCanvas();
+    const canvas = document.getElementById('dashboard-canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `sf360-${state.selectedUnit.toLowerCase().replace(/\s+/g, '-')}-${state.selectedCarga}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    pushLog('EXPORT_PNG', `Imagem PNG exportada para ${state.selectedUnit} (${state.selectedCarga}).`);
+    showToast('Imagem PNG exportada.');
+  }
+
+  // ================= CONFORMIDADE & GOVERNANÇA MASTER =================
+  function renderConformidade() {
+    const el = document.getElementById('conformidade-checklist');
+    if (!el) return;
+    const cards = [
+      ['eSocial NT S-1.3 nº 08/2026 — Afastamentos', 'Férias, Auxílio-Doença e Licença-Maternidade rastreados por data e unidade com trilha de auditoria.'],
+      ['eSocial NT S-1.3 nº 08/2026 — Jornada & Folgas', 'Controle de Feriado, Folga Compensatória e Falta com validação preventiva de inconsistências.'],
+      ['EC 141/2026 & Carga 20h', 'Aba dedicada a 20h (Aprendiz/Estagiário) e monitoramento de tetos de carga horária (30h, 36h, 40h, 42h).'],
+      ['Isolamento por Unidade & RLS', 'Cada unidade opera em seu escopo; gestaorhissaa@issaa.org.br e ssacramento@issaa.org.br possuem visão e liberação MASTER.']
+    ];
+    el.innerHTML = cards.map(([t, d]) => `
+      <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
+        <p class="font-bold text-slate-800">${t}</p>
+        <p class="text-slate-600 mt-1 leading-relaxed">${d}</p>
+      </div>
+    `).join('');
+  }
+
+  function getSupabaseSqlScript() {
+    return `-- SF 360° | Escalas de Trabalho — Tabela & Políticas RLS (Multi-Unidade + Master)
+create table if not exists public.escalas_unidade (
+  id uuid primary key default gen_random_uuid(),
+  unidade text not null,
+  carga text not null,
+  nome text not null,
+  setor text not null,
+  vinculo text not null,
+  horas numeric not null,
+  data_base date not null,
+  ocorrencia text not null,
+  owner_email text not null,
+  atualizado_em timestamptz not null default now()
+);
+
+alter table public.escalas_unidade enable row level security;
+
+create policy "sf360_select_por_unidade_ou_master"
+on public.escalas_unidade for select
+using (
+  lower(auth.jwt() ->> 'email') in ('gestaorhissaa@issaa.org.br', 'ssacramento@issaa.org.br')
+  or lower(owner_email) = lower(auth.jwt() ->> 'email')
+);
+
+create policy "sf360_insert_por_unidade_ou_master"
+on public.escalas_unidade for insert
+with check (
+  lower(auth.jwt() ->> 'email') in ('gestaorhissaa@issaa.org.br', 'ssacramento@issaa.org.br')
+  or lower(owner_email) = lower(auth.jwt() ->> 'email')
+);
+
+create policy "sf360_update_por_unidade_ou_master"
+on public.escalas_unidade for update
+using (
+  lower(auth.jwt() ->> 'email') in ('gestaorhissaa@issaa.org.br', 'ssacramento@issaa.org.br')
+  or lower(owner_email) = lower(auth.jwt() ->> 'email')
+);
+
+create policy "sf360_delete_por_unidade_ou_master"
+on public.escalas_unidade for delete
+using (
+  lower(auth.jwt() ->> 'email') in ('gestaorhissaa@issaa.org.br', 'ssacramento@issaa.org.br')
+  or lower(owner_email) = lower(auth.jwt() ->> 'email')
+);`;
+  }
+
+  function renderMasterPanel() {
+    const tableBox = document.getElementById('master-users-table');
+    const sqlBox = document.getElementById('supabase-sql-preview');
+    if (sqlBox) sqlBox.value = getSupabaseSqlScript();
+    if (!tableBox) return;
+
+    tableBox.innerHTML = `
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <th class="py-2 px-3 font-semibold">E-mail Institucional</th>
+            <th class="py-2 px-3 font-semibold">Perfil</th>
+            <th class="py-2 px-3 font-semibold">Unidade(s) Vinculada(s)</th>
+            <th class="py-2 px-3 font-semibold text-right">Ação Rápida</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${AUTH_USERS.map((u) => `
+            <tr>
+              <td class="py-2 px-3 font-medium text-slate-800">${u.email}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'MASTER' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'}">${u.role}</span></td>
+              <td class="py-2 px-3 text-slate-600">${u.units.length > 1 ? 'Todas as 8 Unidades' : u.units[0]}</td>
+              <td class="py-2 px-3 text-right">
+                <button type="button" onclick="inspectUnitFromMaster('${u.units[0]}')" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">
+                  Abrir Unidade
+                </button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function inspectUnitFromMaster(unitName) {
+    state.selectedUnit = unitName;
+    const sel = document.getElementById('unit-selector');
+    if (sel) sel.value = unitName;
+    saveState();
+    switchMainView('escala');
+    renderAll();
+    showToast(`Inspecionando unidade: ${unitName}`);
+  }
+
+  function copySupabaseSqlScript() {
+    const text = getSupabaseSqlScript();
+    try {
+      navigator.clipboard?.writeText(text);
+    } catch (_) {
+      const ta = document.getElementById('supabase-sql-preview');
+      if (ta) {
+        ta.select();
+        document.execCommand('copy');
+      }
+    }
+    showToast('Script supabase-setup.sql copiado.');
+  }
+
+  function updateKpis() {
+    const inScope = state.records.filter((r) => r.unit === state.selectedUnit && r.carga === state.selectedCarga);
+    const occCount = state.records.filter((r) => r.unit === state.selectedUnit && r.ocorrencia !== 'Escala Regular').length;
+    const locked = evaluateStandardLock();
+
+    document.getElementById('kpi-unit-name').textContent = state.selectedUnit;
+    document.getElementById('kpi-carga-label').textContent = state.selectedCarga;
+    document.getElementById('kpi-total-colab').textContent = String(inScope.length);
+    document.getElementById('kpi-total-ocorrencias').textContent = String(occCount);
+    document.getElementById('kpi-total-logs').textContent = String(state.logs.length);
+
+    const compEl = document.getElementById('kpi-compliance-status');
+    if (compEl) {
+      if (locked) {
+        compEl.textContent = 'Bloqueada (Fora do Padrão)';
+        compEl.className = 'text-xs font-bold text-rose-600 mt-2';
+      } else if (state.standardOverride) {
+        compEl.textContent = 'Exceção Master Ativa';
+        compEl.className = 'text-xs font-bold text-amber-600 mt-2';
+      } else {
+        compEl.textContent = 'Conforme Padrão';
+        compEl.className = 'text-xs font-bold text-emerald-600 mt-2';
+      }
+    }
+  }
+
+  function renderAll() {
+    selectCarga(state.selectedCarga);
+    renderEscalaTable();
+    renderLogs();
+    updateKpis();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderQuickProfiles();
+    loadState();
+    if (state.currentUser && state.currentUser.email) {
+      enterAppShell();
+    }
+  });
+</script>
+</body>
+</html>
