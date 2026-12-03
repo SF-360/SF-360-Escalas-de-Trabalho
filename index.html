@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SF 360° | Escala de trabalho </title>
+<title>SF 360° | Escala de Trabalho</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -32,7 +34,6 @@
     overflow-x: hidden;
   }
 
-  /* Cartão de login institucional aprovado */
   .login-backdrop {
     min-height: 100vh;
     width: 100%;
@@ -167,7 +168,7 @@
           Sistema SF 360°
         </h1>
         <p class="text-[12px] text-slate-500 mt-0.5 leading-snug">
-          Escala de trabalho
+          Escala de trabalho · Senior Sistemas (R006ESC) &amp; eSocial
         </p>
       </div>
     </div>
@@ -225,7 +226,6 @@
       </button>
     </div>
 
-    <!-- Painel auxiliar para recuperação ou atalho de perfis/unidades -->
     <div id="login-helper-panel" class="hidden mt-4 pt-3.5 border-t border-slate-100 text-[11.5px] text-slate-600">
       <div id="helper-reset-box" class="hidden space-y-2">
         <p class="font-medium text-slate-700">Recuperação de Acesso Institucional</p>
@@ -258,25 +258,37 @@
 <!-- ================= APLICAÇÃO PRINCIPAL SF 360° ================= -->
 <div id="app-shell" class="hidden min-h-screen flex flex-col">
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
-    <div class="max-w-[1460px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1480px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="sf-emblem-box" title="Sistema SF 360°">
           <span class="sf-emblem-text">SF</span>
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="font-bold text-base tracking-tight">SF 360° | Escalas de Trabalho</span>
             <span id="sync-status-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-medium">
-              Supabase / Local Sincronizado
+              Supabase &amp; Senior R006ESC Ativo
+            </span>
+            <span id="offline-queue-badge" class="hidden text-[11px] bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2 py-0.5 rounded-full font-semibold">
+              0 pendente(s) na fila
             </span>
           </div>
           <p class="text-[11px] text-slate-400">
-            eSocial NT S-1.3 nº 08/2026 &amp; EC 141/2026 · Isolamento por Unidade &amp; Governança Master
+            Admissões ≥ 01/12/2026 com novos códigos Senior/eSocial (S-2200) · Vigência Emenda 16/12/2026 · Prazo S-2206 até 15/01/2027
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="syncWithSupabaseNow(true)"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-blue-300 transition cursor-pointer"
+          title="Sincronizar agora com PostgreSQL/Supabase"
+        >
+          ↻ Sincronizar Nuvem
+        </button>
+
         <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="text-slate-400">Unidade:</span>
           <select id="unit-selector" onchange="onUnitChange(this.value)" class="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"></select>
@@ -299,28 +311,55 @@
 
     <!-- Barra de Abas de Carga Horária (inclui 20h para Aprendiz/Estagiário) e Módulos -->
     <div class="bg-slate-950/75 border-t border-slate-800/80">
-      <div class="max-w-[1460px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="max-w-[1480px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] text-slate-400 font-medium mr-1">Carga:</span>
           <button type="button" data-carga="20h" onclick="selectCarga('20h')" class="tab-pill carga-tab active">20h (Aprendiz/Estág.)</button>
           <button type="button" data-carga="30h" onclick="selectCarga('30h')" class="tab-pill carga-tab">30h</button>
           <button type="button" data-carga="36h" onclick="selectCarga('36h')" class="tab-pill carga-tab">36h</button>
           <button type="button" data-carga="40h" onclick="selectCarga('40h')" class="tab-pill carga-tab">40h</button>
-          <button type="button" data-carga="42h" onclick="selectCarga('42h')" class="tab-pill carga-tab">42h</button>
+          <button type="button" data-carga="42h" onclick="selectCarga('42h')" class="tab-pill carga-tab">42h (Teto EC 141)</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-view="escala" onclick="switchMainView('escala')" class="tab-pill view-tab active">Grade &amp; Ocorrências</button>
-          <button type="button" data-view="importacao" onclick="switchMainView('importacao')" class="tab-pill view-tab">Importação, Simulação &amp; Logs</button>
+          <button type="button" data-view="esocial" onclick="switchMainView('esocial')" class="tab-pill view-tab">Central Senior &amp; eSocial</button>
+          <button type="button" data-view="importacao" onclick="switchMainView('importacao')" class="tab-pill view-tab">Importação (Dry-Run) &amp; Exportação</button>
           <button type="button" data-view="dashboard" onclick="switchMainView('dashboard')" class="tab-pill view-tab">Dashboard (PNG)</button>
-          <button type="button" data-view="conformidade" onclick="switchMainView('conformidade')" class="tab-pill view-tab">eSocial NT 08/2026 &amp; EC 141</button>
+          <button type="button" data-view="conformidade" onclick="switchMainView('conformidade')" class="tab-pill view-tab">Códigos Senior &amp; Prazos</button>
           <button type="button" id="master-tab-btn" data-view="master" onclick="switchMainView('master')" class="tab-pill view-tab hidden">Governança Master</button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-[1460px] w-full mx-auto px-4 py-5 space-y-5">
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-4 py-5 space-y-5">
+    <!-- Banner de Cronograma Legal & Obrigações eSocial -->
+    <section class="rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-indigo-50/70 to-slate-50 px-4 py-3 text-xs shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-blue-700 text-white font-bold uppercase tracking-wide text-[10px]">Regra de Corte 01/12/2026</span>
+          <span class="text-slate-700">
+            <strong>Admissões ≥ 01/12/2026:</strong> Novos códigos Senior/eSocial direto no <strong>S-2200</strong>
+          </span>
+          <span class="text-slate-400">•</span>
+          <span class="text-slate-700">
+            <strong>16/12/2026:</strong> Vigência da emenda e novas regras de jornada
+          </span>
+          <span class="text-slate-400">•</span>
+          <span class="text-amber-800 font-semibold">
+            <strong>15/01/2027:</strong> Prazo final <strong>S-2206</strong> (admitidos antes de 01/12/2026)
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="countdown-badge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px]"></span>
+          <button type="button" onclick="switchMainView('esocial')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">
+            Gerenciar Senior / eSocial
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- Alerta de Trava de Escala Fora do Padrão -->
     <div id="standard-lock-banner" class="hidden rounded-xl border border-rose-300 bg-rose-50 text-rose-900 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -330,7 +369,7 @@
       <button
         type="button"
         id="override-lock-btn"
-        onclick="overrideStandardLock()"
+        onclick="openMasterOverrideModal()"
         class="hidden px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer"
       >
         Autorizar Exceção (Master)
@@ -338,22 +377,26 @@
     </div>
 
     <!-- KPIs da Unidade & Carga Selecionada -->
-    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    <section class="grid grid-cols-2 sm:grid-cols-6 gap-3">
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <p class="text-[11px] font-medium text-slate-500">Unidade Ativa</p>
         <p id="kpi-unit-name" class="text-sm font-bold text-slate-800 mt-1 truncate"></p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <p class="text-[11px] font-medium text-slate-500">Colaboradores (<span id="kpi-carga-label">20h</span>)</p>
+        <p class="text-[11px] font-medium text-slate-500">Empregados (<span id="kpi-carga-label">20h</span>)</p>
         <p id="kpi-total-colab" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">Pendências S-2206 (Unidade)</p>
+        <p id="kpi-pendentes-s2206" class="text-2xl font-bold text-amber-600 mt-1">0</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <p class="text-[11px] font-medium text-slate-500">Ocorrências / Afastamentos</p>
         <p id="kpi-total-ocorrencias" class="text-2xl font-bold text-blue-600 mt-1">0</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <p class="text-[11px] font-medium text-slate-500">Logs &amp; Ajustes</p>
-        <p id="kpi-total-logs" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        <p class="text-[11px] font-medium text-slate-500">Logs &amp; Auditoria</p>
+        <p id="kpi-total-logs" class="text-2xl font-bold text-slate-700 mt-1">0</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <p class="text-[11px] font-medium text-slate-500">Status de Conformidade</p>
@@ -364,80 +407,168 @@
     <!-- ================= MÓDULO 1: GRADE & OCORRÊNCIAS ================= -->
     <section id="view-escala" class="space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-800">Cadastro &amp; Ocorrências na Escala</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">Cadastro &amp; Ocorrências na Escala de Empregados (Senior R006ESC / R034FUN)</h2>
           <span class="text-[11px] text-slate-500">
-            Regras: 20h restrita a Aprendiz/Estagiário; carga semanal máxima padrão 42h (EC 141/2026)
+            Regras CLT/Senior: 20h Aprendiz/Estágio · Teto 42h · Coerência CodEsc × Carga × Vínculo · Interjornada 11h &amp; DSR
           </span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-          <input id="new-colab-nome" type="text" placeholder="Nome completo" class="sf-input" />
-          <input id="new-colab-setor" type="text" placeholder="Setor / Centro de Custo" class="sf-input" />
-          <select id="new-colab-vinculo" class="sf-input">
-            <option value="CLT">CLT / Efetivo</option>
-            <option value="Aprendiz">Jovem Aprendiz</option>
-            <option value="Estagiário">Estagiário</option>
-          </select>
-          <input id="new-colab-horas" type="number" min="4" max="60" step="1" placeholder="Horas/sem (ex: 20)" class="sf-input" />
-          <input id="new-colab-data" type="date" class="sf-input" />
-          <select id="new-colab-ocorrencia" class="sf-input">
-            <option value="Escala Regular">Escala Regular</option>
-            <option value="Férias">Férias</option>
-            <option value="Auxílio-Doença">Auxílio-Doença</option>
-            <option value="Licença-Maternidade">Licença-Maternidade</option>
-            <option value="Feriado">Feriado</option>
-            <option value="Folga Compensatória">Folga Compensatória</option>
-            <option value="Falta">Falta</option>
-          </select>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="search-escala" type="text" oninput="renderEscalaTable()" placeholder="Buscar colaborador, setor ou ocorrência..." class="sf-input !w-64 !py-1.5 text-xs" />
-            <select id="filter-ocorrencia" onchange="renderEscalaTable()" class="sf-input !w-48 !py-1.5 text-xs">
-              <option value="TODAS">Todas as ocorrências</option>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Nome completo do empregado</label>
+            <input id="new-colab-nome" type="text" placeholder="Ex: Maria Clara Nascimento" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Setor / Centro de Custo</label>
+            <input id="new-colab-setor" type="text" placeholder="Ex: Enfermagem / CC-01" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Vínculo Contratual</label>
+            <select id="new-colab-vinculo" class="sf-input">
+              <option value="CLT">CLT / Efetivo</option>
+              <option value="Aprendiz">Jovem Aprendiz</option>
+              <option value="Estagiário">Estagiário</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Carga Horária Semanal (h)</label>
+            <input id="new-colab-horas" type="number" min="4" max="60" step="1" placeholder="Ex: 20, 30, 36, 40 ou 42" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Data de Admissão</label>
+            <input id="new-colab-admissao" type="date" value="2026-12-01" onchange="previewNewRecordEsocial()" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Data da Escala / Vigência</label>
+            <input id="new-colab-data" type="date" value="2026-12-16" onchange="previewNewRecordEsocial()" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Código Escala Senior (R006ESC) &amp; eSocial</label>
+            <select id="new-colab-codigo-esocial" onchange="syncHoursFromSeniorCode('new')" class="sf-input"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Ocorrência / Afastamento</label>
+            <select id="new-colab-ocorrencia" class="sf-input">
               <option value="Escala Regular">Escala Regular</option>
               <option value="Férias">Férias</option>
               <option value="Auxílio-Doença">Auxílio-Doença</option>
               <option value="Licença-Maternidade">Licença-Maternidade</option>
               <option value="Feriado">Feriado</option>
               <option value="Folga Compensatória">Folga Compensatória</option>
+              <option value="Dobra / Troca de Turno">Dobra / Troca de Turno (Validar 11h)</option>
+              <option value="7º Dia Consecutivo sem DSR">7º Dia Consecutivo sem DSR</option>
               <option value="Falta">Falta</option>
             </select>
           </div>
-          <button type="button" onclick="addColaboradorEscala()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
-            + Adicionar / Validar Escala
-          </button>
+        </div>
+
+        <div id="new-record-esocial-hint" class="text-[11px] px-3 py-2 rounded-lg bg-blue-50/70 border border-blue-200 text-slate-700">
+          <strong>Enquadramento eSocial (S-2200):</strong> Admissão a partir de 01/12/2026 — utilizar os novos códigos Senior/eSocial diretamente no evento <strong>S-2200</strong>.
+        </div>
+
+        <!-- Filtros Rápidos por Faixa de Admissão e Ocorrência -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="search-escala" type="text" oninput="renderEscalaTable()" placeholder="Buscar empregado, CodEsc, setor..." class="sf-input !w-56 !py-1.5 text-xs" />
+            <select id="filter-ocorrencia" onchange="renderEscalaTable()" class="sf-input !w-44 !py-1.5 text-xs">
+              <option value="TODAS">Todas ocorrências</option>
+              <option value="Escala Regular">Escala Regular</option>
+              <option value="Férias">Férias</option>
+              <option value="Auxílio-Doença">Auxílio-Doença</option>
+              <option value="Licença-Maternidade">Licença-Maternidade</option>
+              <option value="Feriado">Feriado</option>
+              <option value="Folga Compensatória">Folga Compensatória</option>
+              <option value="Dobra / Troca de Turno">Dobra / Troca de Turno</option>
+              <option value="7º Dia Consecutivo sem DSR">7º Dia Consecutivo sem DSR</option>
+              <option value="Falta">Falta</option>
+            </select>
+            <select id="filter-admissao-faixa" onchange="renderEscalaTable()" class="sf-input !w-56 !py-1.5 text-xs">
+              <option value="TODAS">Todas faixas de admissão</option>
+              <option value="POS_01122026">Admitidos ≥ 01/12/2026 (S-2200)</option>
+              <option value="PRE_01122026_PENDENTE">Admitidos &lt; 01/12/2026 (S-2206 pendente)</option>
+              <option value="PRE_01122026_TODOS">Todos admitidos &lt; 01/12/2026</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportUnitExcel()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+              Excel (.XLSX)
+            </button>
+            <button type="button" onclick="exportUnitPDF()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer">
+              PDF
+            </button>
+            <button type="button" onclick="exportUnitWord()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+              Word (.DOC)
+            </button>
+            <button type="button" onclick="addColaboradorEscala()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+              + Adicionar / Validar Escala
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- Editor de Registro Selecionado -->
       <div id="edit-record-drawer" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wide">Editar Campos do Registro</h3>
+          <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wide">Editar Campos do Registro &amp; Parametrização Senior / eSocial</h3>
           <button type="button" onclick="closeEditDrawer()" class="text-xs text-slate-600 hover:text-slate-900 font-semibold cursor-pointer">Fechar</button>
         </div>
         <input type="hidden" id="edit-rec-id" />
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <input id="edit-rec-nome" type="text" placeholder="Nome" class="sf-input" />
-          <input id="edit-rec-setor" type="text" placeholder="Setor / Centro de Custo" class="sf-input" />
-          <select id="edit-rec-vinculo" class="sf-input">
-            <option value="CLT">CLT / Efetivo</option>
-            <option value="Aprendiz">Jovem Aprendiz</option>
-            <option value="Estagiário">Estagiário</option>
-          </select>
-          <input id="edit-rec-horas" type="number" min="4" max="60" step="1" class="sf-input" />
-          <input id="edit-rec-data" type="date" class="sf-input" />
-          <select id="edit-rec-ocorrencia" class="sf-input">
-            <option value="Escala Regular">Escala Regular</option>
-            <option value="Férias">Férias</option>
-            <option value="Auxílio-Doença">Auxílio-Doença</option>
-            <option value="Licença-Maternidade">Licença-Maternidade</option>
-            <option value="Feriado">Feriado</option>
-            <option value="Folga Compensatória">Folga Compensatória</option>
-            <option value="Falta">Falta</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Empregado</label>
+            <input id="edit-rec-nome" type="text" placeholder="Nome" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Setor / Centro de Custo</label>
+            <input id="edit-rec-setor" type="text" placeholder="Setor / Centro de Custo" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Vínculo</label>
+            <select id="edit-rec-vinculo" class="sf-input">
+              <option value="CLT">CLT / Efetivo</option>
+              <option value="Aprendiz">Jovem Aprendiz</option>
+              <option value="Estagiário">Estagiário</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Carga Semanal (h)</label>
+            <input id="edit-rec-horas" type="number" min="4" max="60" step="1" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Data de Admissão</label>
+            <input id="edit-rec-admissao" type="date" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Data da Escala</label>
+            <input id="edit-rec-data" type="date" class="sf-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Código Escala Senior (R006ESC)</label>
+            <select id="edit-rec-codigo-esocial" onchange="syncHoursFromSeniorCode('edit')" class="sf-input"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Status Envio eSocial</label>
+            <select id="edit-rec-status-esocial" class="sf-input">
+              <option value="PENDENTE_S2200">Pendente S-2200 (Adm ≥ 01/12/2026)</option>
+              <option value="PENDENTE_S2206">Pendente S-2206 (até 15/01/2027)</option>
+              <option value="ENVIADO">Transmitido / Regularizado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Ocorrência</label>
+            <select id="edit-rec-ocorrencia" class="sf-input">
+              <option value="Escala Regular">Escala Regular</option>
+              <option value="Férias">Férias</option>
+              <option value="Auxílio-Doença">Auxílio-Doença</option>
+              <option value="Licença-Maternidade">Licença-Maternidade</option>
+              <option value="Feriado">Feriado</option>
+              <option value="Folga Compensatória">Folga Compensatória</option>
+              <option value="Dobra / Troca de Turno">Dobra / Troca de Turno</option>
+              <option value="7º Dia Consecutivo sem DSR">7º Dia Consecutivo sem DSR</option>
+              <option value="Falta">Falta</option>
+            </select>
+          </div>
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="saveEditedRecord()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
@@ -457,14 +588,15 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
-                <th class="py-2.5 px-3.5 font-semibold">Colaborador</th>
-                <th class="py-2.5 px-3.5 font-semibold">Setor / Centro de Custo</th>
-                <th class="py-2.5 px-3.5 font-semibold">Vínculo</th>
-                <th class="py-2.5 px-3.5 font-semibold">Aba / Horas</th>
-                <th class="py-2.5 px-3.5 font-semibold">Data</th>
-                <th class="py-2.5 px-3.5 font-semibold">Ocorrência</th>
-                <th class="py-2.5 px-3.5 font-semibold">Conformidade</th>
-                <th class="py-2.5 px-3.5 font-semibold text-right">Ações</th>
+                <th class="py-2.5 px-3 font-semibold">Empregado</th>
+                <th class="py-2.5 px-3 font-semibold">Setor / CC</th>
+                <th class="py-2.5 px-3 font-semibold">Vínculo / Admissão</th>
+                <th class="py-2.5 px-3 font-semibold">Carga Semanal</th>
+                <th class="py-2.5 px-3 font-semibold">Código Senior (CodEsc) &amp; eSocial</th>
+                <th class="py-2.5 px-3 font-semibold">Data Escala</th>
+                <th class="py-2.5 px-3 font-semibold">Ocorrência</th>
+                <th class="py-2.5 px-3 font-semibold">Status</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Ações</th>
               </tr>
             </thead>
             <tbody id="escala-tbody" class="divide-y divide-slate-100"></tbody>
@@ -473,49 +605,225 @@
       </div>
     </section>
 
-    <!-- ================= MÓDULO 2: IMPORTAÇÃO, SIMULAÇÃO & LOGS ================= -->
-    <section id="view-importacao" class="hidden space-y-4">
+    <!-- ================= MÓDULO 2: CENTRAL SENIOR & ESOCIAL (S-2200 & S-2206) ================= -->
+    <section id="view-esocial" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-blue-200 bg-blue-50/30 p-4 shadow-sm">
+          <span class="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-800">Corte Admissão: 01/12/2026</span>
+          <h3 class="text-sm font-bold text-slate-800 mt-2">1. Admissões a partir de 01/12/2026 (S-2200)</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            Os novos códigos Senior (Tabela <code>R006ESC</code>) e eSocial estão disponíveis desde <strong>01/12/2026</strong>. Toda admissão feita a partir de <strong>01/12/2026</strong> deve ser enviada já com os novos códigos no evento <strong>S-2200</strong>.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <span class="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Vigência em 16/12/2026</span>
+          <h3 class="text-sm font-bold text-slate-800 mt-2">2. Entrada em Vigor da Emenda</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            Em <strong>16/12/2026</strong> a emenda entra em vigor e as novas regras de jornada e limite semanal máximo (42h) passam a valer integralmente nas escalas operacionais.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-4 shadow-sm">
+          <span class="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900">Prazo Final: 15/01/2027</span>
+          <h3 class="text-sm font-bold text-slate-800 mt-2">3. Alteração Contratual (S-2206)</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            Para empregados admitidos <strong>antes de 01/12/2026</strong>, enviar o evento <strong>S-2206</strong> com a jornada atualizada, os novos códigos Senior/eSocial e a carga horária semanal ajustada até <strong>15/01/2027</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Fila de Adequação e Lotes eSocial da Unidade com Busca & Filtros -->
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Importação Real &amp; Simulação (PDF, Word, Excel, JSON)</h2>
+            <h2 class="text-sm font-bold text-slate-800">Fila de Adequação Senior &amp; eSocial — <span id="esocial-unit-label"></span></h2>
             <p class="text-xs text-slate-500">
-              Analisa escalas importadas, aplica reajustes de data, gera logs de erro/conformidade e permite editar campos antes de consolidar.
+              Regra automática: admissões <strong>≥ 01/12/2026</strong> exigem <strong>S-2200</strong>; admissões <strong>&lt; 01/12/2026</strong> exigem <strong>S-2206</strong> até 15/01/2027.
             </p>
           </div>
-          <label class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer transition">
-            Importar Arquivo (.pdf, .docx, .xlsx, .csv, .json)
-            <input id="file-import-input" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.json" onchange="handleFileImport(event)" class="hidden" />
-          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="autoEnquadrarTodosEsocial()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+              Reclassificar Admissões (Corte 01/12/2026)
+            </button>
+            <button type="button" onclick="markUnitEsocialAsSent()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+              Marcar Lote como Transmitido
+            </button>
+            <button type="button" onclick="exportSeniorIntegrationLayoutCSV()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+              Exportar Layout Senior R034FUN/R006ESC (.CSV)
+            </button>
+          </div>
         </div>
 
+        <!-- Filtros Combinados na Central Senior & eSocial -->
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" onclick="simulateImport('PDF')" class="tab-pill">Simular Importação PDF</button>
-          <button type="button" onclick="simulateImport('DOCX')" class="tab-pill">Simular Importação Word (.docx)</button>
-          <button type="button" onclick="simulateImport('XLSX')" class="tab-pill">Simular Importação Excel (.xlsx)</button>
-          <button type="button" onclick="simulateImport('JSON')" class="tab-pill">Simular Importação JSON</button>
-          <button type="button" onclick="adjustAllDatesByDays(1)" class="tab-pill">Reajustar Datas (+1 dia)</button>
-          <button type="button" onclick="adjustAllDatesByDays(-1)" class="tab-pill">Reajustar Datas (-1 dia)</button>
-          <button type="button" onclick="clearLogs()" class="tab-pill">Limpar Logs</button>
+          <input id="search-esocial-queue" type="text" oninput="renderEsocialQueue()" placeholder="Filtrar empregado, setor ou CodEsc..." class="sf-input !w-64 !py-1.5 text-xs" />
+          <select id="filter-esocial-queue-status" onchange="renderEsocialQueue()" class="sf-input !w-48 !py-1.5 text-xs">
+            <option value="TODOS">Todos os status</option>
+            <option value="PENDENTES">Apenas Pendentes (S-2200 / S-2206)</option>
+            <option value="PENDENTE_S2200">Apenas Pendente S-2200</option>
+            <option value="PENDENTE_S2206">Apenas Pendente S-2206</option>
+            <option value="ENVIADO">Apenas Transmitidos</option>
+          </select>
+          <select id="filter-esocial-queue-evento" onchange="renderEsocialQueue()" class="sf-input !w-48 !py-1.5 text-xs">
+            <option value="TODOS">Todos os eventos</option>
+            <option value="S-2200">Evento S-2200 (Adm ≥ 01/12/2026)</option>
+            <option value="S-2206">Evento S-2206 (Adm &lt; 01/12/2026)</option>
+          </select>
+          <span id="esocial-queue-count" class="text-xs text-slate-500 ml-auto"></span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th class="py-2 px-3 font-semibold">Empregado</th>
+                <th class="py-2 px-3 font-semibold">Setor</th>
+                <th class="py-2 px-3 font-semibold">Data Admissão</th>
+                <th class="py-2 px-3 font-semibold">Regra de Corte (01/12/2026)</th>
+                <th class="py-2 px-3 font-semibold">Evento Obrigatório</th>
+                <th class="py-2 px-3 font-semibold">Cód. Senior (R006ESC)</th>
+                <th class="py-2 px-3 font-semibold">Carga Semanal</th>
+                <th class="py-2 px-3 font-semibold">Prazo Limite</th>
+                <th class="py-2 px-3 font-semibold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="esocial-queue-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 3: IMPORTAÇÃO (DRY-RUN) & EXPORTAÇÃO ================= -->
+    <section id="view-importacao" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Bloco Importação com Prévia Dry-Run -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Importação de Escalas com Prévia (Dry-Run)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Ao selecionar Excel, PDF, Word ou JSON, o sistema exibe uma prévia com validação CLT/Senior e classificação S-2200 / S-2206 antes de gravar na grade.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label class="px-3 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer text-center transition">
+              Importar Excel (.xlsx / .csv)
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFileImportPreview(event)" class="hidden" />
+            </label>
+            <label class="px-3 py-2.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer text-center transition">
+              Importar PDF (.pdf)
+              <input type="file" accept=".pdf" onchange="handleFileImportPreview(event)" class="hidden" />
+            </label>
+            <label class="px-3 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer text-center transition">
+              Importar Word (.docx / .doc)
+              <input type="file" accept=".docx,.doc" onchange="handleFileImportPreview(event)" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="downloadImportTemplateExcel()" class="tab-pill">Baixar Modelo Planilha Excel (.xlsx)</button>
+            <button type="button" onclick="simulateImportDryRun('XLSX')" class="tab-pill">Prévia Simulada Excel</button>
+            <button type="button" onclick="simulateImportDryRun('PDF')" class="tab-pill">Prévia Simulada PDF</button>
+            <button type="button" onclick="simulateImportDryRun('DOCX')" class="tab-pill">Prévia Simulada Word</button>
+          </div>
+        </div>
+
+        <!-- Bloco Exportação Oficial & Layout Senior -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Exportação Oficial, Layout Senior &amp; Reajuste de Datas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Exporte relatórios da unidade ativa ou, no perfil MASTER, o consolidado executivo das 8 unidades em Excel, PDF e Word.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="exportUnitExcel()" class="px-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+              Exportar Excel (.xlsx)
+            </button>
+            <button type="button" onclick="exportUnitPDF()" class="px-3 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer transition">
+              Exportar PDF (.pdf)
+            </button>
+            <button type="button" onclick="exportUnitWord()" class="px-3 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+              Exportar Word (.doc)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="exportSeniorIntegrationLayoutCSV()" class="tab-pill">Layout Senior R034FUN/R006ESC (.csv)</button>
+            <button type="button" id="btn-export-master-consolidated" onclick="exportMasterConsolidatedExcel()" class="tab-pill hidden">Consolidado 8 Unidades (.xlsx)</button>
+            <button type="button" onclick="adjustAllDatesByDays(1)" class="tab-pill">Reajustar Datas (+1d)</button>
+            <button type="button" onclick="adjustAllDatesByDays(-1)" class="tab-pill">Reajustar Datas (-1d)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel de Prévia Dry-Run antes de confirmar gravação -->
+      <div id="dry-run-panel" class="hidden bg-amber-50/70 border border-amber-300 rounded-xl p-4 space-y-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold text-amber-900 uppercase tracking-wide">
+              Prévia de Importação (Dry-Run) — <span id="dry-run-filename"></span>
+            </h3>
+            <p id="dry-run-summary" class="text-xs text-slate-700 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="cancelDryRunImport()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+              Cancelar
+            </button>
+            <button type="button" onclick="confirmDryRunImport()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+              Confirmar e Gravar na Grade
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto bg-white border border-amber-200 rounded-lg max-h-64">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th class="py-2 px-3 font-semibold">Unidade</th>
+                <th class="py-2 px-3 font-semibold">Empregado</th>
+                <th class="py-2 px-3 font-semibold">Vínculo / Admissão</th>
+                <th class="py-2 px-3 font-semibold">Carga / CodEsc</th>
+                <th class="py-2 px-3 font-semibold">Evento eSocial</th>
+                <th class="py-2 px-3 font-semibold">Validação CLT/Senior</th>
+              </tr>
+            </thead>
+            <tbody id="dry-run-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <h3 class="text-sm font-bold text-slate-800 mb-2.5">Logs de Auditoria, Erros de Escala &amp; Reajuste de Data</h3>
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-bold text-slate-800">Trilha de Auditoria, Importação/Exportação &amp; Exceções</h3>
+          <button type="button" onclick="clearLogs()" class="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Limpar Logs</button>
+        </div>
         <div id="logs-container" class="space-y-1.5 max-h-80 overflow-y-auto text-xs font-mono"></div>
       </div>
     </section>
 
-    <!-- ================= MÓDULO 3: DASHBOARD VISUAL (PNG) ================= -->
+    <!-- ================= MÓDULO 4: DASHBOARD VISUAL (PNG) ================= -->
     <section id="view-dashboard" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-800">Dashboard Visual por Unidade, Setor &amp; Centro de Custo</h2>
-          <p class="text-xs text-slate-500">Imagem consolidada das ocorrências e cargas horárias com exportação direta em PNG</p>
+          <p class="text-xs text-slate-500">Resumo gráfico das ocorrências e exportação direta em PNG, Excel, PDF ou Word</p>
         </div>
-        <button type="button" onclick="exportDashboardPNG()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">
-          Exportar Imagem PNG
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportUnitExcel()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+            Excel (.xlsx)
+          </button>
+          <button type="button" onclick="exportUnitPDF()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer transition">
+            PDF (.pdf)
+          </button>
+          <button type="button" onclick="exportUnitWord()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+            Word (.doc)
+          </button>
+          <button type="button" onclick="exportDashboardPNG()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">
+            Exportar Imagem PNG
+          </button>
+        </div>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
@@ -523,48 +831,105 @@
       </div>
     </section>
 
-    <!-- ================= MÓDULO 4: CONFORMIDADE ESOCIAL NT S-1.3 Nº 08/2026 & EC 141/2026 ================= -->
+    <!-- ================= MÓDULO 5: TABELA DE CÓDIGOS SENIOR (R006ESC) & REGRAS ================= -->
     <section id="view-conformidade" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <h2 class="text-sm font-bold text-slate-800">Parametrização eSocial (NT S-1.3 nº 08/2026) &amp; EC 141/2026</h2>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Regras de validação e afastamentos (Férias, Auxílio-Doença, Licença-Maternidade, Feriado, Folga Compensatória e Falta), carga reduzida para Aprendiz/Estagiário (20h) e bloqueio preventivo de escalas fora do padrão.
-        </p>
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Tabela de Códigos Exatos Senior Sistemas (R006ESC / R034FUN) &amp; eSocial</h2>
+            <p class="text-xs text-slate-500">
+              Parametrização integrada com o cadastro de Escalas do Senior (<code>CodEsc</code>) e regras de envio S-2200 / S-2206.
+            </p>
+          </div>
+          <button type="button" onclick="exportSeniorTableExcel()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            Exportar Tabela Senior (.xlsx)
+          </button>
+        </div>
+
+        <div id="senior-codes-table-container" class="overflow-x-auto border border-slate-200 rounded-lg"></div>
+
         <div id="conformidade-checklist" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs"></div>
       </div>
     </section>
 
-    <!-- ================= MÓDULO 5: GOVERNANÇA MASTER & SUPABASE RLS ================= -->
+    <!-- ================= MÓDULO 6: GOVERNANÇA MASTER & SUPABASE RLS ================= -->
     <section id="view-master" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Governança Master de Usuários, Unidades &amp; Script SQL (RLS)</h2>
+            <h2 class="text-sm font-bold text-slate-800">Governança Master de Usuários, Relatórios Consolidados &amp; Script SQL (RLS)</h2>
             <p class="text-xs text-slate-500">
               Exclusivo para contas master (<code>gestaorhissaa@issaa.org.br</code> e <code>ssacramento@issaa.org.br</code>).
             </p>
           </div>
-          <button type="button" onclick="copySupabaseSqlScript()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
-            Copiar supabase-setup.sql
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportMasterConsolidatedExcel()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+              Consolidado 8 Unidades (Excel)
+            </button>
+            <button type="button" onclick="exportMasterConsolidatedPDF()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+              Consolidado 8 Unidades (PDF)
+            </button>
+            <button type="button" onclick="exportMasterConsolidatedWord()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+              Consolidado 8 Unidades (Word)
+            </button>
+            <button type="button" onclick="copySupabaseSqlScript()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+              Copiar supabase-setup.sql
+            </button>
+          </div>
         </div>
+
+        <div id="master-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div id="master-users-table" class="overflow-x-auto border border-slate-200 rounded-lg"></div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Script PostgreSQL + RLS (Supabase SQL Editor)</label>
-          <textarea id="supabase-sql-preview" readonly rows="9" class="sf-input font-mono text-[11px] bg-slate-50"></textarea>
+          <textarea id="supabase-sql-preview" readonly rows="10" class="sf-input font-mono text-[11px] bg-slate-50"></textarea>
         </div>
       </div>
     </section>
   </main>
 </div>
 
+<!-- Modal de Confirmação de Exclusão -->
+<div id="delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+    <h3 class="text-sm font-bold text-slate-800">Confirmar Exclusão de Registro</h3>
+    <p id="delete-confirm-text" class="text-xs text-slate-600 leading-relaxed"></p>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="closeDeleteModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+        Cancelar
+      </button>
+      <button type="button" onclick="confirmDeleteRecord()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+        Excluir Registro
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Motivo de Exceção Master -->
+<div id="master-override-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+    <h3 class="text-sm font-bold text-slate-800">Autorizar Exceção de Escala (Perfil MASTER)</h3>
+    <p class="text-xs text-slate-600">
+      Registre a justificativa técnica/operacional para liberar temporariamente a trava de conformidade nesta unidade e carga horária:
+    </p>
+    <textarea id="master-override-reason" rows="3" placeholder="Ex: Escala transitória autorizada pela Diretoria Assistencial até adequação S-2206..." class="sf-input text-xs"></textarea>
+    <div class="flex justify-end gap-2 pt-1">
+      <button type="button" onclick="closeMasterOverrideModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+        Cancelar
+      </button>
+      <button type="button" onclick="confirmMasterOverride()" class="px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer">
+        Confirmar Autorização
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast de Notificação -->
 <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
 
 <script>
-  // Configuração Supabase Auth + PostgreSQL/RLS
   const SUPABASE_URL = 'https://qbclskpopocziryjfdxz.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiY2xza3BvcG9jemlyeWpmZHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.placeholder_anon_key';
 
@@ -576,6 +941,103 @@
   } catch (err) {
     console.warn('Supabase em modo fallback local:', err);
   }
+
+  // Datas legais oficiais da emenda e eSocial
+  const DATA_CODIGOS_DISPONIVEIS = '2026-12-01';
+  const DATA_VIGENCIA_EMENDA     = '2026-12-16';
+  const DATA_PRAZO_FINAL_S2206   = '2027-01-15';
+
+  // Tabela exata de Escalas Senior Sistemas (R006ESC - CodEsc / R034FUN) & eSocial
+  const SENIOR_ESCALA_CODES = [
+    {
+      code: '010',
+      seniorCodEsc: '010',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 010 · 20h Semanais (Aprendiz / Estágio · Seg a Sex 4h/dia)',
+      carga: '20h',
+      horasSemanais: 20,
+      horasMensaisSenior: '100:00',
+      regime: '5x2 (Segunda a Sexta)',
+      vinculosPermitidos: ['Aprendiz', 'Estagiário']
+    },
+    {
+      code: '020',
+      seniorCodEsc: '020',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 020 · 30h Semanais (Turno Reduzido / Estágio · Seg a Sex 6h/dia)',
+      carga: '30h',
+      horasSemanais: 30,
+      horasMensaisSenior: '150:00',
+      regime: '5x2 (Segunda a Sexta)',
+      vinculosPermitidos: ['CLT', 'Aprendiz', 'Estagiário']
+    },
+    {
+      code: '030',
+      seniorCodEsc: '030',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 030 · 30h Semanais (Escala 6x1 · 5h/dia)',
+      carga: '30h',
+      horasSemanais: 30,
+      horasMensaisSenior: '150:00',
+      regime: '6x1',
+      vinculosPermitidos: ['CLT', 'Aprendiz']
+    },
+    {
+      code: '036',
+      seniorCodEsc: '036',
+      esocialTpJornada: '2 - Jornada 12 x 36 (12h trabalho x 36h descanso)',
+      descricaoSenior: 'Escala 036 · 36h Semanais (Plantão 12x36 Assistencial)',
+      carga: '36h',
+      horasSemanais: 36,
+      horasMensaisSenior: '180:00',
+      regime: '12x36',
+      vinculosPermitidos: ['CLT']
+    },
+    {
+      code: '037',
+      seniorCodEsc: '037',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 037 · 36h Semanais (Turno Fixo 6h/dia · 6x1)',
+      carga: '36h',
+      horasSemanais: 36,
+      horasMensaisSenior: '180:00',
+      regime: '6x1',
+      vinculosPermitidos: ['CLT']
+    },
+    {
+      code: '040',
+      seniorCodEsc: '040',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 040 · 40h Semanais (Administrativo / Assistencial 5x2 · 8h/dia)',
+      carga: '40h',
+      horasSemanais: 40,
+      horasMensaisSenior: '200:00',
+      regime: '5x2 (Segunda a Sexta)',
+      vinculosPermitidos: ['CLT']
+    },
+    {
+      code: '042',
+      seniorCodEsc: '042',
+      esocialTpJornada: '4 - Demais tipos de jornada',
+      descricaoSenior: 'Escala 042 · 42h Semanais (Novo Limite EC 141/2026 · Adequação 44h→42h)',
+      carga: '42h',
+      horasSemanais: 42,
+      horasMensaisSenior: '210:00',
+      regime: '5x2 / 6x1 Compensado (Teto 42h)',
+      vinculosPermitidos: ['CLT']
+    },
+    {
+      code: '043',
+      seniorCodEsc: '043',
+      esocialTpJornada: '2 - Jornada 12 x 36 (12h trabalho x 36h descanso)',
+      descricaoSenior: 'Escala 043 · 42h Semanais (Plantão Hospitalar Adequado EC 141/2026)',
+      carga: '42h',
+      horasSemanais: 42,
+      horasMensaisSenior: '210:00',
+      regime: '12x36 / Escala Especial (Teto 42h)',
+      vinculosPermitidos: ['CLT']
+    }
+  ];
 
   const UNITS = [
     'Policlínica Metropolitana',
@@ -614,10 +1076,12 @@
     'Licença-Maternidade',
     'Feriado',
     'Folga Compensatória',
+    'Dobra / Troca de Turno',
+    '7º Dia Consecutivo sem DSR',
     'Falta'
   ];
 
-  const STORAGE_KEY = 'sf360_escalas_state_v2026_final';
+  const STORAGE_KEY = 'sf360_escalas_state_v2026_full';
 
   let state = {
     currentUser: null,
@@ -626,33 +1090,119 @@
     activeView: 'escala',
     standardOverride: false,
     records: [],
-    logs: []
+    logs: [],
+    offlineQueue: []
   };
+
+  let pendingDeleteId = null;
+  let pendingDryRunItems = [];
+  let pendingDryRunFilename = '';
+
+  function generateUUID() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+
+  function getSeniorCodeObj(code) {
+    return SENIOR_ESCALA_CODES.find((c) => c.code === String(code).padStart(3, '0')) || SENIOR_ESCALA_CODES[5];
+  }
+
+  function getDefaultCodigoForCarga(carga) {
+    const found = SENIOR_ESCALA_CODES.find((c) => c.carga === carga);
+    return found ? found.code : '040';
+  }
+
+  function classifyEsocialRequirement(admissaoDate) {
+    const adm = admissaoDate || '2026-05-10';
+    if (adm >= DATA_CODIGOS_DISPONIVEIS) {
+      return {
+        evento: 'S-2200',
+        defaultStatus: 'PENDENTE_S2200',
+        prazo: 'No envio da admissão (≥ 01/12/2026)',
+        regra: 'Admissão a partir de 01/12/2026: informar os novos códigos Senior/eSocial já no evento S-2200'
+      };
+    }
+    return {
+      evento: 'S-2206',
+      defaultStatus: 'PENDENTE_S2206',
+      prazo: 'Até 15/01/2027',
+      regra: 'Admissão anterior a 01/12/2026: enviar alteração contratual S-2206 com novos códigos até 15/01/2027'
+    };
+  }
+
+  function formatDateBR(isoDate) {
+    if (!isoDate || !isoDate.includes('-')) return isoDate || '-';
+    const [y, m, d] = isoDate.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function populateCodeSelects() {
+    const optionsHtml = SENIOR_ESCALA_CODES
+      .map((c) => `<option value="${c.code}">${c.descricaoSenior}</option>`)
+      .join('');
+    const newSel = document.getElementById('new-colab-codigo-esocial');
+    const editSel = document.getElementById('edit-rec-codigo-esocial');
+    if (newSel) {
+      newSel.innerHTML = optionsHtml;
+      newSel.value = getDefaultCodigoForCarga(state.selectedCarga);
+    }
+    if (editSel) {
+      editSel.innerHTML = optionsHtml;
+    }
+  }
+
+  function syncHoursFromSeniorCode(mode) {
+    if (mode === 'new') {
+      const code = document.getElementById('new-colab-codigo-esocial')?.value;
+      const obj = getSeniorCodeObj(code);
+      const hrsInput = document.getElementById('new-colab-horas');
+      if (hrsInput && obj) hrsInput.value = obj.horasSemanais;
+    } else if (mode === 'edit') {
+      const code = document.getElementById('edit-rec-codigo-esocial')?.value;
+      const obj = getSeniorCodeObj(code);
+      const hrsInput = document.getElementById('edit-rec-horas');
+      if (hrsInput && obj) hrsInput.value = obj.horasSemanais;
+    }
+  }
 
   function seedInitialData() {
     const base = [
-      ['Lucas Almeida', 'Recepção & Aprendizagem', 'Aprendiz', 20, '2026-12-02', 'Escala Regular'],
-      ['Beatriz Rocha', 'Administração / Estágio', 'Estagiário', 20, '2026-12-03', 'Feriado'],
-      ['Ana Paula Souza', 'Enfermagem Assistencial', 'CLT', 36, '2026-12-02', 'Férias'],
-      ['Carlos Eduardo Lima', 'Centro Cirúrgico / CC-04', 'CLT', 40, '2026-12-04', 'Auxílio-Doença'],
-      ['Mariana Oliveira', 'Faturamento / CC-02', 'CLT', 40, '2026-12-05', 'Licença-Maternidade'],
-      ['Rafael Monteiro', 'Pronto Atendimento', 'CLT', 42, '2026-12-06', 'Folga Compensatória']
+      ['Lucas Almeida', 'Recepção & Aprendizagem', 'Aprendiz', 20, '2026-08-15', '2026-12-16', 'Escala Regular', 'PENDENTE_S2206'],
+      ['Beatriz Rocha', 'Administração / Estágio', 'Estagiário', 20, '2026-12-02', '2026-12-16', 'Feriado', 'PENDENTE_S2200'],
+      ['Ana Paula Souza', 'Enfermagem Assistencial', 'CLT', 36, '2025-03-10', '2026-12-16', 'Férias', 'PENDENTE_S2206'],
+      ['Carlos Eduardo Lima', 'Centro Cirúrgico / CC-04', 'CLT', 40, '2024-11-04', '2026-12-16', 'Auxílio-Doença', 'ENVIADO'],
+      ['Mariana Oliveira', 'Faturamento / CC-02', 'CLT', 40, '2026-12-03', '2026-12-16', 'Licença-Maternidade', 'PENDENTE_S2200'],
+      ['Rafael Monteiro', 'Pronto Atendimento', 'CLT', 42, '2025-09-01', '2026-12-16', 'Folga Compensatória', 'PENDENTE_S2206']
     ];
 
     const list = [];
     UNITS.forEach((unit, uIdx) => {
+      const unitOwner = AUTH_USERS.find((u) => u.role === 'UNIDADE' && u.units[0] === unit)?.email || 'gestaorhissaa@issaa.org.br';
       base.forEach((item, idx) => {
         const cargaTab = item[3] === 20 ? '20h' : (CARGAS[(uIdx + idx) % CARGAS.length]);
+        const horasNum = Number(cargaTab.replace('h', ''));
+        const req = classifyEsocialRequirement(item[4]);
         list.push({
-          id: `rec-${uIdx}-${idx}`,
+          id: generateUUID(),
           unit,
           carga: cargaTab,
           nome: item[0],
           setor: item[1],
           vinculo: item[2],
-          horas: Number(cargaTab.replace('h', '')),
-          data: item[4],
-          ocorrencia: item[5]
+          horas: horasNum,
+          admissao: item[4],
+          data: item[5],
+          ocorrencia: item[6],
+          codigoEsocial: getDefaultCodigoForCarga(cargaTab),
+          eventoEsocial: req.evento,
+          statusEsocial: item[7] === 'ENVIADO' ? 'ENVIADO' : req.defaultStatus,
+          ownerEmail: unitOwner
         });
       });
     });
@@ -668,16 +1218,18 @@
           ...state,
           ...parsed,
           records: Array.isArray(parsed.records) && parsed.records.length ? parsed.records : seedInitialData(),
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
+          logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+          offlineQueue: Array.isArray(parsed.offlineQueue) ? parsed.offlineQueue : []
         };
       } else {
         state.records = seedInitialData();
-        pushLog('INFO', 'Base inicial de escalas carregada para as 8 unidades e cargas 20h–42h.');
+        pushLog('INFO', 'Base inicial Senior (R006ESC) carregada com corte de admissão em 01/12/2026 (S-2200) e prazo S-2206 até 15/01/2027.');
       }
     } catch (err) {
       state.records = seedInitialData();
       pushLog('WARN', 'Cache local indisponível; base padrão iniciada.');
     }
+    updateOfflineBadge();
   }
 
   function saveState() {
@@ -688,17 +1240,166 @@
         selectedCarga: state.selectedCarga,
         standardOverride: state.standardOverride,
         records: state.records,
-        logs: state.logs
+        logs: state.logs,
+        offlineQueue: state.offlineQueue
       }));
     } catch (err) {
       console.warn('Erro ao salvar estado:', err);
     }
+    updateOfflineBadge();
+  }
+
+  function updateOfflineBadge() {
+    const badge = document.getElementById('offline-queue-badge');
+    const syncBadge = document.getElementById('sync-status-badge');
+    if (!badge) return;
+    const pendingCount = state.offlineQueue.length;
+    if (pendingCount > 0) {
+      badge.textContent = `${pendingCount} pendente(s) na fila offline`;
+      badge.classList.remove('hidden');
+      if (syncBadge) {
+        syncBadge.textContent = 'Fila Local Pendente (Clique Sincronizar)';
+        syncBadge.className = 'text-[11px] bg-amber-500/20 text-amber-200 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium';
+      }
+    } else {
+      badge.classList.add('hidden');
+      if (syncBadge) {
+        syncBadge.textContent = 'Supabase & Senior R006ESC Sincronizado';
+        syncBadge.className = 'text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-medium';
+      }
+    }
+  }
+
+  // ================= SINCRONIZAÇÃO BIDIRECIONAL SUPABASE =================
+  function mapRecordToDbRow(rec) {
+    return {
+      id: rec.id,
+      unidade: rec.unit,
+      carga: rec.carga,
+      nome: rec.nome,
+      setor: rec.setor,
+      vinculo: rec.vinculo,
+      horas: Number(rec.horas || 0),
+      data_admissao: rec.admissao || '2026-12-01',
+      data_base: rec.data || '2026-12-16',
+      codigo_senior_r006esc: rec.codigoEsocial || getDefaultCodigoForCarga(rec.carga),
+      evento_esocial: rec.eventoEsocial || 'S-2200',
+      status_esocial: rec.statusEsocial || 'PENDENTE_S2200',
+      ocorrencia: rec.ocorrencia || 'Escala Regular',
+      owner_email: rec.ownerEmail || state.currentUser?.email || 'gestaorhissaa@issaa.org.br',
+      atualizado_em: new Date().toISOString()
+    };
+  }
+
+  function mapDbRowToRecord(row) {
+    return {
+      id: row.id,
+      unit: row.unidade,
+      carga: row.carga,
+      nome: row.nome,
+      setor: row.setor,
+      vinculo: row.vinculo,
+      horas: Number(row.horas || 40),
+      admissao: row.data_admissao,
+      data: row.data_base,
+      codigoEsocial: row.codigo_senior_r006esc,
+      eventoEsocial: row.evento_esocial,
+      statusEsocial: row.status_esocial,
+      ocorrencia: row.ocorrencia,
+      ownerEmail: row.owner_email
+    };
+  }
+
+  async function queueCloudSync(action, payload) {
+    state.offlineQueue.push({
+      id: generateUUID(),
+      action,
+      payload,
+      timestamp: new Date().toISOString()
+    });
+    saveState();
+    await flushOfflineQueue(false);
+  }
+
+  async function flushOfflineQueue(notifyUser = false) {
+    if (!supabaseClient || !state.offlineQueue.length) {
+      updateOfflineBadge();
+      return;
+    }
+    const remaining = [];
+    let syncedCount = 0;
+
+    for (const op of state.offlineQueue) {
+      try {
+        if (op.action === 'UPSERT') {
+          const { error } = await supabaseClient
+            .from('escalas_unidade')
+            .upsert(mapRecordToDbRow(op.payload), { onConflict: 'id' });
+          if (error) throw error;
+          syncedCount++;
+        } else if (op.action === 'DELETE') {
+          const { error } = await supabaseClient
+            .from('escalas_unidade')
+            .delete()
+            .eq('id', op.payload.id);
+          if (error) throw error;
+          syncedCount++;
+        }
+      } catch (_) {
+        remaining.push(op);
+      }
+    }
+
+    state.offlineQueue = remaining;
+    saveState();
+    if (notifyUser) {
+      if (remaining.length === 0) {
+        showToast(`Sincronização concluída (${syncedCount} operação(ões)).`);
+      } else {
+        showToast(`${remaining.length} operação(ões) mantida(s) na fila offline.`);
+      }
+    }
+  }
+
+  async function syncWithSupabaseNow(manual = false) {
+    await flushOfflineQueue(false);
+    if (!supabaseClient) {
+      if (manual) showToast('Modo local ativo (cliente Supabase indisponível).');
+      return;
+    }
+    try {
+      let query = supabaseClient.from('escalas_unidade').select('*');
+      if (!isMasterUser()) {
+        query = query.eq('unidade', state.selectedUnit);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+
+      if (Array.isArray(data) && data.length > 0) {
+        const cloudRecords = data.map(mapDbRowToRecord);
+        const cloudIds = new Set(cloudRecords.map((r) => r.id));
+        const localOnly = state.records.filter((r) => !cloudIds.has(r.id));
+        state.records = [...cloudRecords, ...localOnly];
+        saveState();
+        renderAll();
+      }
+      if (manual) {
+        pushLog('SUPABASE_SYNC', `Sincronização bidirecional concluída por ${state.currentUser?.email || 'sistema'}.`);
+        showToast('Dados sincronizados com Supabase.');
+      }
+    } catch (err) {
+      if (manual) {
+        pushLog('OFFLINE_QUEUE', `Banco remoto inacessível no momento; dados preservados na fila local (${state.offlineQueue.length} item(ns)).`);
+        showToast('Operando em modo offline seguro; fila local preservada.');
+      }
+    }
   }
 
   function pushLog(level, message) {
-    const now = new Date().toLocaleTimeString('pt-BR');
-    state.logs.unshift({ time: now, level, message });
-    state.logs = state.logs.slice(0, 150);
+    const now = new Date().toLocaleString('pt-BR');
+    const actor = state.currentUser?.email ? `${state.currentUser.email}` : 'sistema';
+    state.logs.unshift({ time: now, level, actor, message });
+    state.logs = state.logs.slice(0, 200);
     saveState();
     renderLogs();
     updateKpis();
@@ -710,7 +1411,27 @@
     box.textContent = msg;
     box.classList.remove('hidden');
     clearTimeout(window.__toastTimer);
-    window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+  }
+
+  function updateDeadlinesBadge() {
+    const badge = document.getElementById('countdown-badge');
+    if (!badge) return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const vigDate = new Date(`${DATA_VIGENCIA_EMENDA}T00:00:00`);
+    const limitDate = new Date(`${DATA_PRAZO_FINAL_S2206}T00:00:00`);
+
+    const diffVig = Math.ceil((vigDate - today) / (1000 * 60 * 60 * 24));
+    const diffLimit = Math.ceil((limitDate - today) / (1000 * 60 * 60 * 24));
+
+    if (diffVig > 0) {
+      badge.textContent = `Vigência em ${diffVig}d (16/12/2026) · S-2206 até 15/01/2027 (${diffLimit}d)`;
+    } else if (diffLimit >= 0) {
+      badge.textContent = `Emenda em Vigor · ${diffLimit}d para prazo final S-2206 (15/01/2027)`;
+    } else {
+      badge.textContent = `Prazo S-2206 (15/01/2027) encerrado`;
+    }
   }
 
   // ================= LOGIN & PERFIS =================
@@ -735,15 +1456,22 @@
     const sameMode =
       (mode === 'reset' && !resetBox.classList.contains('hidden')) ||
       (mode === 'profiles' && !profilesBox.classList.contains('hidden'));
+
+    if (alreadyOpen && sameMode) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    resetBox.classList.toggle('hidden', mode !== 'reset');
+    profilesBox.classList.toggle('hidden', mode !== 'profiles');
+  }
+
   function quickFillLogin(email) {
     document.getElementById('login-email').value = email;
     document.getElementById('login-password').value = '';
     document.getElementById('login-password').focus();
     setLoginFeedback(`E-mail institucional selecionado: ${email}. Digite sua senha para entrar.`, 'info');
-  }
-    panel.classList.remove('hidden');
-    resetBox.classList.toggle('hidden', mode !== 'reset');
-    profilesBox.classList.toggle('hidden', mode !== 'profiles');
   }
 
   async function requestPasswordReset() {
@@ -758,12 +1486,6 @@
       } catch (_) {}
     }
     setLoginFeedback(`Solicitação de redefinição registrada para ${email}.`, 'info');
-  }
-
-  function quickFillLogin(email, pass) {
-    document.getElementById('login-email').value = email;
-    document.getElementById('login-password').value = pass;
-    setLoginFeedback(`Credencial preenchida: ${email}`, 'info');
   }
 
   function setLoginFeedback(text, type) {
@@ -816,7 +1538,8 @@
     state.standardOverride = false;
     saveState();
     enterAppShell();
-    pushLog('AUTH', `Sessão iniciada: ${user.email} (${user.role}) · Unidade: ${state.selectedUnit}.`);
+    pushLog('AUTH', `Sessão iniciada por ${user.email} (${user.role}) na unidade ${state.selectedUnit}.`);
+    syncWithSupabaseNow(false);
   }
 
   function enterAppShell() {
@@ -829,6 +1552,7 @@
     document.getElementById('current-user-email').textContent = user.email;
     document.getElementById('current-user-role').textContent = user.role;
     document.getElementById('master-tab-btn')?.classList.toggle('hidden', !isMasterUser());
+    document.getElementById('btn-export-master-consolidated')?.classList.toggle('hidden', !isMasterUser());
 
     const unitSelect = document.getElementById('unit-selector');
     if (unitSelect) {
@@ -838,6 +1562,9 @@
         .join('');
     }
 
+    populateCodeSelects();
+    updateDeadlinesBadge();
+    previewNewRecordEsocial();
     renderAll();
   }
 
@@ -855,7 +1582,7 @@
     document.getElementById('login-feedback')?.classList.add('hidden');
   }
 
-  // ================= NAVEGAÇÃO & VALIDAÇÃO DE PADRÃO =================
+  // ================= NAVEGAÇÃO & VALIDAÇÃO CLT/SENIOR =================
   function onUnitChange(unitName) {
     if (!isMasterUser() && !state.currentUser?.units?.includes(unitName)) {
       showToast('Acesso restrito a outra unidade.');
@@ -865,6 +1592,8 @@
     state.standardOverride = false;
     saveState();
     renderAll();
+    if (state.activeView === 'esocial') renderEsocialQueue();
+    if (state.activeView === 'dashboard') renderDashboardCanvas();
     showToast(`Unidade ativa: ${unitName}`);
   }
 
@@ -873,6 +1602,11 @@
     document.querySelectorAll('.carga-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.carga === carga);
     });
+    const codeSel = document.getElementById('new-colab-codigo-esocial');
+    if (codeSel) {
+      codeSel.value = getDefaultCodigoForCarga(carga);
+      syncHoursFromSeniorCode('new');
+    }
     saveState();
     renderEscalaTable();
     evaluateStandardLock();
@@ -888,25 +1622,59 @@
     document.querySelectorAll('.view-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === viewName);
     });
-    ['escala', 'importacao', 'dashboard', 'conformidade', 'master'].forEach((v) => {
+    ['escala', 'esocial', 'importacao', 'dashboard', 'conformidade', 'master'].forEach((v) => {
       document.getElementById(`view-${v}`)?.classList.toggle('hidden', v !== viewName);
     });
+    if (viewName === 'esocial') renderEsocialQueue();
     if (viewName === 'dashboard') renderDashboardCanvas();
     if (viewName === 'conformidade') renderConformidade();
     if (viewName === 'master') renderMasterPanel();
   }
 
+  function previewNewRecordEsocial() {
+    const adm = document.getElementById('new-colab-admissao')?.value || '2026-12-01';
+    const dataEscala = document.getElementById('new-colab-data')?.value || '2026-12-16';
+    const hint = document.getElementById('new-record-esocial-hint');
+    if (!hint) return;
+    const req = classifyEsocialRequirement(adm);
+    const vigNote = dataEscala >= DATA_VIGENCIA_EMENDA
+      ? 'Vigência sob as novas regras da emenda (≥ 16/12/2026).'
+      : 'Data anterior à entrada em vigor da emenda (16/12/2026).';
+    hint.innerHTML = `<strong>Enquadramento Senior &amp; eSocial (${req.evento}):</strong> ${req.regra}. Prazo: <strong>${req.prazo}</strong>. ${vigNote}`;
+  }
+
   function validateRecordStandard(rec) {
     const issues = [];
     const h = Number(rec.horas || 0);
-    if (state.selectedCarga === '20h' && !['Aprendiz', 'Estagiário'].includes(rec.vinculo)) {
+    const seniorObj = getSeniorCodeObj(rec.codigoEsocial);
+
+    if (rec.carga === '20h' && !['Aprendiz', 'Estagiário'].includes(rec.vinculo)) {
       issues.push(`Carga 20h em ${rec.nome} exige vínculo Aprendiz ou Estagiário (atual: ${rec.vinculo})`);
     }
     if (h > 42 && rec.vinculo !== 'Estagiário') {
-      issues.push(`Jornada de ${h}h em ${rec.nome} excede o teto padrão de 42h (EC 141/2026)`);
+      issues.push(`Jornada de ${h}h em ${rec.nome} excede o novo teto semanal de 42h (vigência 16/12/2026)`);
     }
     if (rec.vinculo === 'Estagiário' && h > 30) {
       issues.push(`Estagiário ${rec.nome} com ${h}h acima do limite legal de 30h`);
+    }
+    if (!rec.codigoEsocial) {
+      issues.push(`Empregado ${rec.nome} sem código de escala Senior (R006ESC)`);
+    } else {
+      if (seniorObj.horasSemanais !== h) {
+        issues.push(`Divergência CodEsc ${seniorObj.code} (${seniorObj.horasSemanais}h) × carga informada (${h}h) em ${rec.nome}`);
+      }
+      if (!seniorObj.vinculosPermitidos.includes(rec.vinculo)) {
+        issues.push(`CodEsc ${seniorObj.code} (${seniorObj.regime}) incompatível com vínculo ${rec.vinculo} em ${rec.nome}`);
+      }
+    }
+    if (rec.admissao && rec.admissao >= DATA_CODIGOS_DISPONIVEIS && rec.eventoEsocial !== 'S-2200') {
+      issues.push(`Admissão em ${formatDateBR(rec.admissao)} (≥ 01/12/2026) exige evento S-2200`);
+    }
+    if (rec.ocorrencia === 'Dobra / Troca de Turno') {
+      issues.push(`Interjornada CLT (Art. 66): validar intervalo mínimo de 11h entre jornadas para ${rec.nome}`);
+    }
+    if (rec.ocorrencia === '7º Dia Consecutivo sem DSR') {
+      issues.push(`Alerta DSR (OJ 410 TST): 7º dia consecutivo sem folga semanal para ${rec.nome}`);
     }
     return issues;
   }
@@ -915,7 +1683,7 @@
     const banner = document.getElementById('standard-lock-banner');
     const reasonsEl = document.getElementById('standard-lock-reasons');
     const overrideBtn = document.getElementById('override-lock-btn');
-    if (!banner || !reasonsEl) return;
+    if (!banner || !reasonsEl) return false;
 
     const unitRecords = state.records.filter((r) => r.unit === state.selectedUnit && r.carga === state.selectedCarga);
     const allIssues = unitRecords.flatMap(validateRecordStandard);
@@ -931,52 +1699,77 @@
     return false;
   }
 
-  function overrideStandardLock() {
+  function openMasterOverrideModal() {
     if (!isMasterUser()) return;
-    state.standardOverride = true;
-    saveState();
-    evaluateStandardLock();
-    updateKpis();
-    pushLog('MASTER_OVERRIDE', `Exceção de escala fora do padrão autorizada por ${state.currentUser.email} em ${state.selectedUnit} (${state.selectedCarga}).`);
-    showToast('Exceção autorizada pelo perfil MASTER.');
+    document.getElementById('master-override-reason').value = '';
+    document.getElementById('master-override-modal')?.classList.remove('hidden');
   }
 
-  // ================= CRUD DE ESCALAS & OCORRÊNCIAS =================
+  function closeMasterOverrideModal() {
+    document.getElementById('master-override-modal')?.classList.add('hidden');
+  }
+
+  function confirmMasterOverride() {
+    if (!isMasterUser()) return;
+    const reason = (document.getElementById('master-override-reason')?.value || '').trim();
+    if (!reason) {
+      showToast('Informe o motivo da autorização de exceção.');
+      return;
+    }
+    state.standardOverride = true;
+    saveState();
+    closeMasterOverrideModal();
+    evaluateStandardLock();
+    updateKpis();
+    pushLog('MASTER_OVERRIDE', `Exceção autorizada por ${state.currentUser.email} em ${state.selectedUnit} (${state.selectedCarga}). Motivo: "${reason}".`);
+    showToast('Exceção autorizada e registrada na trilha de auditoria.');
+  }
+
+  // ================= CRUD DE ESCALAS, CONFIRMAÇÃO E AUDITORIA =================
   function addColaboradorEscala() {
     const nome = (document.getElementById('new-colab-nome')?.value || '').trim();
     const setor = (document.getElementById('new-colab-setor')?.value || '').trim() || 'Assistencial';
     const vinculo = document.getElementById('new-colab-vinculo')?.value || 'CLT';
     const rawHours = Number(document.getElementById('new-colab-horas')?.value);
     const horas = rawHours > 0 ? rawHours : Number(state.selectedCarga.replace('h', ''));
-    const data = document.getElementById('new-colab-data')?.value || '2026-12-02';
+    const admissao = document.getElementById('new-colab-admissao')?.value || '2026-12-01';
+    const data = document.getElementById('new-colab-data')?.value || '2026-12-16';
+    const codigoEsocial = document.getElementById('new-colab-codigo-esocial')?.value || getDefaultCodigoForCarga(state.selectedCarga);
     const ocorrencia = document.getElementById('new-colab-ocorrencia')?.value || 'Escala Regular';
 
     if (!nome) {
-      showToast('Informe o nome do colaborador.');
+      showToast('Informe o nome completo do empregado.');
       return;
     }
 
+    const req = classifyEsocialRequirement(admissao);
+
     const record = {
-      id: `rec-${Date.now()}`,
+      id: generateUUID(),
       unit: state.selectedUnit,
       carga: state.selectedCarga,
       nome,
       setor,
       vinculo,
       horas,
+      admissao,
       data,
-      ocorrencia
+      codigoEsocial,
+      eventoEsocial: req.evento,
+      statusEsocial: req.defaultStatus,
+      ocorrencia,
+      ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
     };
 
     const issues = validateRecordStandard(record);
     if (issues.length > 0 && !isMasterUser()) {
-      pushLog('BLOCKED', `Bloqueio de escala fora do padrão para ${nome}: ${issues.join('; ')}`);
+      pushLog('BLOCKED', `Bloqueio CLT/Senior para ${nome} em ${state.selectedUnit}: ${issues.join('; ')}`);
       showToast('Escala fora do padrão bloqueada. Verifique o log ou contate o MASTER.');
       return;
     }
 
     if (issues.length > 0) {
-      pushLog('WARNING', `Alerta em ${nome} (${state.selectedUnit}): ${issues.join('; ')}`);
+      pushLog('WARNING', `Alerta CLT/Senior em ${nome} (${state.selectedUnit}): ${issues.join('; ')}`);
     }
 
     state.records.unshift(record);
@@ -984,9 +1777,10 @@
     document.getElementById('new-colab-setor').value = '';
     document.getElementById('new-colab-horas').value = '';
     saveState();
+    queueCloudSync('UPSERT', record);
     renderAll();
-    pushLog('ADD', `Escala registrada: ${nome} (${setor} · ${horas}h · ${ocorrencia}) em ${state.selectedUnit}.`);
-    showToast('Registro salvo na escala.');
+    pushLog('ADD', `Empregado adicionado em ${state.selectedUnit}: ${nome} (${horas}h · CodEsc ${codigoEsocial} · ${req.evento}).`);
+    showToast(`Empregado salvo (CodEsc ${codigoEsocial} · ${req.evento}).`);
   }
 
   function openEditDrawer(id) {
@@ -997,7 +1791,10 @@
     document.getElementById('edit-rec-setor').value = rec.setor;
     document.getElementById('edit-rec-vinculo').value = rec.vinculo;
     document.getElementById('edit-rec-horas').value = rec.horas;
+    document.getElementById('edit-rec-admissao').value = rec.admissao || '2026-05-10';
     document.getElementById('edit-rec-data').value = rec.data;
+    document.getElementById('edit-rec-codigo-esocial').value = rec.codigoEsocial || getDefaultCodigoForCarga(rec.carga);
+    document.getElementById('edit-rec-status-esocial').value = rec.statusEsocial || 'PENDENTE_S2206';
     document.getElementById('edit-rec-ocorrencia').value = rec.ocorrencia;
     document.getElementById('edit-record-drawer')?.classList.remove('hidden');
   }
@@ -1011,38 +1808,84 @@
     const rec = state.records.find((r) => r.id === id);
     if (!rec) return;
 
+    const oldCode = rec.codigoEsocial;
+    const oldHours = rec.horas;
+
     rec.nome = (document.getElementById('edit-rec-nome')?.value || rec.nome).trim();
     rec.setor = (document.getElementById('edit-rec-setor')?.value || rec.setor).trim();
     rec.vinculo = document.getElementById('edit-rec-vinculo')?.value || rec.vinculo;
     rec.horas = Number(document.getElementById('edit-rec-horas')?.value || rec.horas);
+    rec.admissao = document.getElementById('edit-rec-admissao')?.value || rec.admissao;
     rec.data = document.getElementById('edit-rec-data')?.value || rec.data;
+    rec.codigoEsocial = document.getElementById('edit-rec-codigo-esocial')?.value || rec.codigoEsocial;
     rec.ocorrencia = document.getElementById('edit-rec-ocorrencia')?.value || rec.ocorrencia;
 
+    const req = classifyEsocialRequirement(rec.admissao);
+    rec.eventoEsocial = req.evento;
+    const selectedStatus = document.getElementById('edit-rec-status-esocial')?.value;
+    rec.statusEsocial = selectedStatus === 'ENVIADO' ? 'ENVIADO' : req.defaultStatus;
+
     saveState();
+    queueCloudSync('UPSERT', rec);
     closeEditDrawer();
     renderAll();
-    pushLog('EDIT', `Campos editados para ${rec.nome} (${rec.horas}h · ${rec.ocorrencia} · ${rec.data}).`);
+    pushLog('EDIT', `Alteração em ${rec.nome} (${rec.unit}): CodEsc ${oldCode}→${rec.codigoEsocial}, Carga ${oldHours}h→${rec.horas}h, Evento ${rec.eventoEsocial}.`);
     showToast('Registro atualizado.');
+  }
+
+  function toggleEsocialSent(id) {
+    const rec = state.records.find((r) => r.id === id);
+    if (!rec) return;
+    const req = classifyEsocialRequirement(rec.admissao);
+    rec.eventoEsocial = req.evento;
+    rec.statusEsocial = rec.statusEsocial === 'ENVIADO' ? req.defaultStatus : 'ENVIADO';
+    saveState();
+    queueCloudSync('UPSERT', rec);
+    renderAll();
+    if (state.activeView === 'esocial') renderEsocialQueue();
+    pushLog('ESOCIAL', `Evento ${rec.eventoEsocial} de ${rec.nome} (${rec.unit}) alterado para ${rec.statusEsocial}.`);
   }
 
   function quickUpdateOcorrencia(id, newOcc) {
     const rec = state.records.find((r) => r.id === id);
     if (!rec) return;
+    const oldOcc = rec.ocorrencia;
     rec.ocorrencia = newOcc;
     saveState();
+    queueCloudSync('UPSERT', rec);
     renderEscalaTable();
     updateKpis();
-    pushLog('OCORRENCIA', `${rec.nome} (${rec.unit}) definido como "${newOcc}".`);
+    pushLog('OCORRENCIA', `${rec.nome} (${rec.unit}): "${oldOcc}" → "${newOcc}".`);
   }
 
-  function deleteRecord(id) {
-    const idx = state.records.findIndex((r) => r.id === id);
-    if (idx === -1) return;
-    const removed = state.records.splice(idx, 1)[0];
-    saveState();
-    renderAll();
-    pushLog('DELETE', `Registro de ${removed.nome} excluído de ${removed.unit}.`);
-    showToast('Registro excluído.');
+  function requestDeleteRecord(id) {
+    const rec = state.records.find((r) => r.id === id);
+    if (!rec) return;
+    pendingDeleteId = id;
+    const txt = document.getElementById('delete-confirm-text');
+    if (txt) {
+      txt.innerHTML = `Deseja excluir permanentemente o registro de <strong>${rec.nome}</strong> (${rec.setor} · CodEsc ${rec.codigoEsocial}) da unidade <strong>${rec.unit}</strong>?`;
+    }
+    document.getElementById('delete-confirm-modal')?.classList.remove('hidden');
+  }
+
+  function closeDeleteModal() {
+    pendingDeleteId = null;
+    document.getElementById('delete-confirm-modal')?.classList.add('hidden');
+  }
+
+  function confirmDeleteRecord() {
+    if (!pendingDeleteId) return;
+    const idx = state.records.findIndex((r) => r.id === pendingDeleteId);
+    if (idx !== -1) {
+      const removed = state.records.splice(idx, 1)[0];
+      saveState();
+      queueCloudSync('DELETE', { id: removed.id });
+      renderAll();
+      pushLog('DELETE', `Registro excluído: ${removed.nome} (CodEsc ${removed.codigoEsocial}) da unidade ${removed.unit}.`);
+      showToast(`Registro de ${removed.nome} excluído.`);
+    }
+    closeDeleteModal();
   }
 
   function renderEscalaTable() {
@@ -1054,78 +1897,356 @@
 
     const query = (document.getElementById('search-escala')?.value || '').trim().toLowerCase();
     const occFilter = document.getElementById('filter-ocorrencia')?.value || 'TODAS';
+    const admFaixaFilter = document.getElementById('filter-admissao-faixa')?.value || 'TODAS';
 
     const rows = state.records.filter((r) => {
       if (r.unit !== state.selectedUnit || r.carga !== state.selectedCarga) return false;
       if (occFilter !== 'TODAS' && r.ocorrencia !== occFilter) return false;
+
+      if (admFaixaFilter === 'POS_01122026' && (r.admissao || '') < DATA_CODIGOS_DISPONIVEIS) return false;
+      if (admFaixaFilter === 'PRE_01122026_PENDENTE' && ((r.admissao || '') >= DATA_CODIGOS_DISPONIVEIS || r.statusEsocial === 'ENVIADO')) return false;
+      if (admFaixaFilter === 'PRE_01122026_TODOS' && (r.admissao || '') >= DATA_CODIGOS_DISPONIVEIS) return false;
+
       if (!query) return true;
       return (
         r.nome.toLowerCase().includes(query) ||
         r.setor.toLowerCase().includes(query) ||
         r.ocorrencia.toLowerCase().includes(query) ||
-        r.vinculo.toLowerCase().includes(query)
+        r.vinculo.toLowerCase().includes(query) ||
+        (r.codigoEsocial || '').toLowerCase().includes(query) ||
+        (r.eventoEsocial || '').toLowerCase().includes(query)
       );
     });
 
-    document.getElementById('table-count-label').textContent = `${rows.length} registro(s)`;
+    document.getElementById('table-count-label').textContent = `${rows.length} empregado(s)`;
 
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Nenhum registro encontrado para este filtro.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Nenhum registro encontrado para este filtro.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = rows.map((r) => {
       const issues = validateRecordStandard(r);
+      const req = classifyEsocialRequirement(r.admissao);
+      const evento = r.eventoEsocial || req.evento;
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+
+      let esocialBadge = '';
+      if (r.statusEsocial === 'ENVIADO') {
+        esocialBadge = `<button type="button" onclick="toggleEsocialSent('${r.id}')" title="Clique para alternar status" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold cursor-pointer">${evento} Transmitido</button>`;
+      } else if (evento === 'S-2200') {
+        esocialBadge = `<button type="button" onclick="toggleEsocialSent('${r.id}')" title="Admissão ≥ 01/12/2026: enviar no S-2200" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold cursor-pointer">Pendente S-2200</button>`;
+      } else {
+        esocialBadge = `<button type="button" onclick="toggleEsocialSent('${r.id}')" title="Enviar S-2206 até 15/01/2027" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold cursor-pointer">S-2206 (até 15/01)</button>`;
+      }
+
       const statusBadge = issues.length
-        ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Alerta (${issues.length})</span>`
-        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">OK</span>`;
+        ? `<span title="${issues.join(' | ')}" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold cursor-help">Alerta (${issues.length})</span>`
+        : esocialBadge;
 
       return `
         <tr class="hover:bg-slate-50/90">
-          <td class="py-2.5 px-3.5 font-semibold text-slate-800">${r.nome}</td>
-          <td class="py-2.5 px-3.5 text-slate-600">${r.setor}</td>
-          <td class="py-2.5 px-3.5 text-slate-700">${r.vinculo}</td>
-          <td class="py-2.5 px-3.5 font-medium text-slate-700">${r.carga} (${r.horas}h)</td>
-          <td class="py-2.5 px-3.5 text-slate-600">${r.data}</td>
-          <td class="py-2.5 px-3.5">
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${r.nome}</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.setor}</td>
+          <td class="py-2.5 px-3 text-slate-700">
+            <div>${r.vinculo}</div>
+            <div class="text-[10.5px] text-slate-400">Adm: ${formatDateBR(r.admissao)}</div>
+          </td>
+          <td class="py-2.5 px-3 font-medium text-slate-700">${r.carga} (${r.horas}h · ${seniorObj.horasMensaisSenior}/mês)</td>
+          <td class="py-2.5 px-3">
+            <span class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">CodEsc ${seniorObj.code}</span>
+            <span class="ml-1 text-[10.5px] font-bold text-blue-700">${evento}</span>
+            <div class="text-[10px] text-slate-500 mt-0.5">${seniorObj.regime}</div>
+          </td>
+          <td class="py-2.5 px-3 text-slate-600">${formatDateBR(r.data)}</td>
+          <td class="py-2.5 px-3">
             <select onchange="quickUpdateOcorrencia('${r.id}', this.value)" class="sf-input !py-1 !px-2 text-xs">
               ${OCORRENCIAS.map((o) => `<option value="${o}" ${o === r.ocorrencia ? 'selected' : ''}>${o}</option>`).join('')}
             </select>
           </td>
-          <td class="py-2.5 px-3.5">${statusBadge}</td>
-          <td class="py-2.5 px-3.5 text-right space-x-2 whitespace-nowrap">
+          <td class="py-2.5 px-3">${statusBadge}</td>
+          <td class="py-2.5 px-3 text-right space-x-2 whitespace-nowrap">
             <button type="button" onclick="openEditDrawer('${r.id}')" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Editar</button>
-            <button type="button" onclick="deleteRecord('${r.id}')" class="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">Excluir</button>
+            <button type="button" onclick="requestDeleteRecord('${r.id}')" class="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">Excluir</button>
           </td>
         </tr>
       `;
     }).join('');
   }
 
-  // ================= IMPORTAÇÃO, SIMULAÇÃO & LOGS =================
-  function simulateImport(format) {
-    const sample = {
-      id: `sim-${Date.now()}`,
-      unit: state.selectedUnit,
-      carga: state.selectedCarga,
-      nome: `Escala Simulada (${format})`,
-      setor: 'Centro de Custo / Simulação',
-      vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
-      horas: Number(state.selectedCarga.replace('h', '')),
-      data: '2026-12-03',
-      ocorrencia: 'Feriado'
-    };
-    state.records.unshift(sample);
-    saveState();
-    renderAll();
-    pushLog('SIMULATION', `Simulação de importação ${format} gerada e validada para ${state.selectedUnit} (${state.selectedCarga}).`);
-    showToast(`Simulação ${format} adicionada à grade.`);
+  // ================= CENTRAL SENIOR & ESOCIAL (BUSCA + FILTROS COMBINADOS) =================
+  function renderEsocialQueue() {
+    const label = document.getElementById('esocial-unit-label');
+    const tbody = document.getElementById('esocial-queue-tbody');
+    const countEl = document.getElementById('esocial-queue-count');
+    if (label) label.textContent = state.selectedUnit;
+    if (!tbody) return;
+
+    const q = (document.getElementById('search-esocial-queue')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('filter-esocial-queue-status')?.value || 'TODOS';
+    const eventFilter = document.getElementById('filter-esocial-queue-evento')?.value || 'TODOS';
+
+    const unitRows = state.records.filter((r) => {
+      if (r.unit !== state.selectedUnit) return false;
+      const req = classifyEsocialRequirement(r.admissao);
+      const ev = r.eventoEsocial || req.evento;
+
+      if (eventFilter !== 'TODOS' && ev !== eventFilter) return false;
+      if (statusFilter === 'PENDENTES' && r.statusEsocial === 'ENVIADO') return false;
+      if (statusFilter === 'PENDENTE_S2200' && r.statusEsocial !== 'PENDENTE_S2200') return false;
+      if (statusFilter === 'PENDENTE_S2206' && r.statusEsocial !== 'PENDENTE_S2206') return false;
+      if (statusFilter === 'ENVIADO' && r.statusEsocial !== 'ENVIADO') return false;
+
+      if (!q) return true;
+      return (
+        r.nome.toLowerCase().includes(q) ||
+        r.setor.toLowerCase().includes(q) ||
+        (r.codigoEsocial || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (countEl) countEl.textContent = `${unitRows.length} empregado(s) na fila`;
+
+    if (!unitRows.length) {
+      tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Nenhum empregado encontrado para os filtros selecionados.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = unitRows.map((r) => {
+      const req = classifyEsocialRequirement(r.admissao);
+      const isPostCut = (r.admissao || '') >= DATA_CODIGOS_DISPONIVEIS;
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+      const statusHtml = r.statusEsocial === 'ENVIADO'
+        ? `<button type="button" onclick="toggleEsocialSent('${r.id}')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold cursor-pointer">Transmitido</button>`
+        : `<button type="button" onclick="toggleEsocialSent('${r.id}')" class="px-2 py-0.5 rounded-full ${isPostCut ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'} font-semibold cursor-pointer">Marcar Enviado</button>`;
+
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-semibold text-slate-800">${r.nome}</td>
+          <td class="py-2 px-3 text-slate-600">${r.setor}</td>
+          <td class="py-2 px-3 text-slate-700">${formatDateBR(r.admissao)}</td>
+          <td class="py-2 px-3 text-slate-600">${isPostCut ? 'Admissão ≥ 01/12/2026' : 'Admissão < 01/12/2026'}</td>
+          <td class="py-2 px-3 font-bold ${isPostCut ? 'text-blue-700' : 'text-amber-800'}">${req.evento}</td>
+          <td class="py-2 px-3 font-mono text-[11px]">CodEsc ${seniorObj.code} (${seniorObj.regime})</td>
+          <td class="py-2 px-3">${r.horas}h/sem (${seniorObj.horasMensaisSenior}/mês)</td>
+          <td class="py-2 px-3 font-medium text-slate-700">${req.prazo}</td>
+          <td class="py-2 px-3 text-right">${statusHtml}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
-  async function handleFileImport(event) {
+  function autoEnquadrarTodosEsocial() {
+    let count = 0;
+    state.records.forEach((r) => {
+      if (r.unit === state.selectedUnit) {
+        const req = classifyEsocialRequirement(r.admissao);
+        r.eventoEsocial = req.evento;
+        if (!r.codigoEsocial) r.codigoEsocial = getDefaultCodigoForCarga(r.carga);
+        if (r.statusEsocial !== 'ENVIADO') {
+          r.statusEsocial = req.defaultStatus;
+        }
+        queueCloudSync('UPSERT', r);
+        count++;
+      }
+    });
+    saveState();
+    renderAll();
+    renderEsocialQueue();
+    pushLog('ESOCIAL_SYNC', `${count} registro(s) de ${state.selectedUnit} reclassificados entre S-2200 e S-2206 (corte 01/12/2026).`);
+    showToast(`${count} empregado(s) reclassificado(s).`);
+  }
+
+  function markUnitEsocialAsSent() {
+    let updated = 0;
+    state.records.forEach((r) => {
+      if (r.unit === state.selectedUnit && r.statusEsocial !== 'ENVIADO') {
+        r.statusEsocial = 'ENVIADO';
+        queueCloudSync('UPSERT', r);
+        updated++;
+      }
+    });
+    saveState();
+    renderAll();
+    renderEsocialQueue();
+    pushLog('ESOCIAL_BATCH', `Lote Senior/eSocial (${updated} evento(s) S-2200/S-2206) marcado como transmitido em ${state.selectedUnit}.`);
+    showToast(`${updated} registro(s) marcado(s) como transmitido(s).`);
+  }
+
+  function exportSeniorIntegrationLayoutCSV() {
+    const unitRows = state.records.filter((r) => r.unit === state.selectedUnit);
+    const headers = [
+      'UNIDADE',
+      'NOME_EMPREGADO_R034FUN',
+      'SETOR_CC',
+      'VINCULO',
+      'DATADM_R034FUN',
+      'CODESC_R006ESC',
+      'HORMES_R006ESC',
+      'CARGA_SEMANAL',
+      'TPJORNADA_ESOCIAL',
+      'EVENTO_ESOCIAL',
+      'PRAZO_ESOCIAL',
+      'STATUS_ENVIO'
+    ];
+    const lines = [headers.join(';')];
+    unitRows.forEach((r) => {
+      const req = classifyEsocialRequirement(r.admissao);
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+      lines.push([
+        r.unit,
+        `"${r.nome}"`,
+        `"${r.setor}"`,
+        r.vinculo,
+        r.admissao || '',
+        seniorObj.code,
+        seniorObj.horasMensaisSenior,
+        r.horas,
+        `"${seniorObj.esocialTpJornada}"`,
+        req.evento,
+        `"${req.prazo}"`,
+        r.statusEsocial
+      ].join(';'));
+    });
+
+    const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `layout-senior-r034fun-r006esc-${state.selectedUnit.toLowerCase().replace(/\s+/g, '-')}.csv`;
+    link.click();
+    pushLog('EXPORT_SENIOR_LAYOUT', `Layout Senior R034FUN/R006ESC (.CSV) exportado para ${state.selectedUnit}.`);
+    showToast('Layout Senior R034FUN/R006ESC (.CSV) exportado.');
+  }
+
+  // ================= IMPORTAÇÃO COM PRÉVIA DRY-RUN & EXPORTAÇÃO =================
+  function parseImportedDateToISO(val) {
+    if (!val) return null;
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+      const [d, m, y] = str.split('/');
+      return `${y}-${m}-${d}`;
+    }
+    if (!Number.isNaN(Number(str)) && Number(str) > 30000) {
+      const utcDays = Math.floor(Number(str) - 25569);
+      const dt = new Date(utcDays * 86400 * 1000);
+      return dt.toISOString().slice(0, 10);
+    }
+    return null;
+  }
+
+  function openDryRunPreview(filename, items) {
+    pendingDryRunFilename = filename;
+    pendingDryRunItems = items;
+
+    const panel = document.getElementById('dry-run-panel');
+    const titleEl = document.getElementById('dry-run-filename');
+    const summaryEl = document.getElementById('dry-run-summary');
+    const tbody = document.getElementById('dry-run-tbody');
+    if (!panel || !tbody) return;
+
+    const s2200Count = items.filter((it) => it.eventoEsocial === 'S-2200').length;
+    const s2206Count = items.filter((it) => it.eventoEsocial === 'S-2206').length;
+    const alertCount = items.filter((it) => validateRecordStandard(it).length > 0).length;
+
+    if (titleEl) titleEl.textContent = filename;
+    if (summaryEl) {
+      summaryEl.innerHTML = `<strong>${items.length} registro(s)</strong> detectado(s) · <strong>${s2200Count}</strong> enquadrado(s) em <strong>S-2200</strong> (Adm ≥ 01/12/2026) · <strong>${s2206Count}</strong> em <strong>S-2206</strong> · <strong>${alertCount}</strong> alerta(s) CLT/Senior.`;
+    }
+
+    tbody.innerHTML = items.map((it) => {
+      const issues = validateRecordStandard(it);
+      const validHtml = issues.length
+        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">${issues[0]}</span>`
+        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">OK (Padrão Senior)</span>`;
+
+      return `
+        <tr>
+          <td class="py-1.5 px-3 text-slate-700">${it.unit}</td>
+          <td class="py-1.5 px-3 font-semibold text-slate-800">${it.nome}</td>
+          <td class="py-1.5 px-3 text-slate-600">${it.vinculo} · ${formatDateBR(it.admissao)}</td>
+          <td class="py-1.5 px-3 font-mono">${it.carga} (${it.horas}h) · CodEsc ${it.codigoEsocial}</td>
+          <td class="py-1.5 px-3 font-bold ${it.eventoEsocial === 'S-2200' ? 'text-blue-700' : 'text-amber-800'}">${it.eventoEsocial}</td>
+          <td class="py-1.5 px-3">${validHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    panel.classList.remove('hidden');
+    showToast(`Prévia Dry-Run pronta (${items.length} registro(s)).`);
+  }
+
+  function cancelDryRunImport() {
+    pendingDryRunItems = [];
+    pendingDryRunFilename = '';
+    document.getElementById('dry-run-panel')?.classList.add('hidden');
+  }
+
+  function confirmDryRunImport() {
+    if (!pendingDryRunItems.length) return;
+    pendingDryRunItems.forEach((rec) => {
+      state.records.unshift(rec);
+      queueCloudSync('UPSERT', rec);
+    });
+    const count = pendingDryRunItems.length;
+    const fname = pendingDryRunFilename;
+    cancelDryRunImport();
+    saveState();
+    renderAll();
+    pushLog('IMPORT_CONFIRMED', `Importação confirmada (${fname}): ${count} registro(s) gravado(s) e enviados à fila Supabase.`);
+    showToast(`${count} registro(s) gravado(s) na grade.`);
+  }
+
+  function simulateImportDryRun(format) {
+    const adm1 = '2026-12-01';
+    const req1 = classifyEsocialRequirement(adm1);
+    const adm2 = '2025-07-10';
+    const req2 = classifyEsocialRequirement(adm2);
+    const code = getDefaultCodigoForCarga(state.selectedCarga);
+
+    const previewItems = [
+      {
+        id: generateUUID(),
+        unit: state.selectedUnit,
+        carga: state.selectedCarga,
+        nome: `Empregado Admissão Dezembro (${format})`,
+        setor: 'Assistencial / CC-01',
+        vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
+        horas: Number(state.selectedCarga.replace('h', '')),
+        admissao: adm1,
+        data: '2026-12-16',
+        codigoEsocial: code,
+        eventoEsocial: req1.evento,
+        statusEsocial: req1.defaultStatus,
+        ocorrencia: 'Escala Regular',
+        ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
+      },
+      {
+        id: generateUUID(),
+        unit: state.selectedUnit,
+        carga: state.selectedCarga,
+        nome: `Empregado Base Anterior (${format})`,
+        setor: 'Administrativo / CC-02',
+        vinculo: state.selectedCarga === '20h' ? 'Estagiário' : 'CLT',
+        horas: Number(state.selectedCarga.replace('h', '')),
+        admissao: adm2,
+        data: '2026-12-16',
+        codigoEsocial: code,
+        eventoEsocial: req2.evento,
+        statusEsocial: req2.defaultStatus,
+        ocorrencia: 'Escala Regular',
+        ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
+      }
+    ];
+    openDryRunPreview(`simulacao-${format.toLowerCase()}.${format.toLowerCase()}`, previewItems);
+  }
+
+  async function handleFileImportPreview(event) {
     const file = event.target.files?.[0];
     if (!file) return;
     const ext = file.name.split('.').pop().toLowerCase();
+    const parsedItems = [];
 
     try {
       if (ext === 'json') {
@@ -1133,19 +2254,27 @@
         const parsed = JSON.parse(text);
         const list = Array.isArray(parsed) ? parsed : (parsed.records || []);
         list.forEach((item, i) => {
-          state.records.unshift({
-            id: `imp-json-${Date.now()}-${i}`,
+          const targetCarga = CARGAS.includes(item.carga) ? item.carga : state.selectedCarga;
+          const adm = parseImportedDateToISO(item.admissao) || '2026-12-01';
+          const req = classifyEsocialRequirement(adm);
+          const cod = item.codigoEsocial || item.codEsc || getDefaultCodigoForCarga(targetCarga);
+          parsedItems.push({
+            id: generateUUID(),
             unit: isMasterUser() && item.unit && UNITS.includes(item.unit) ? item.unit : state.selectedUnit,
-            carga: CARGAS.includes(item.carga) ? item.carga : state.selectedCarga,
-            nome: item.nome || `Colaborador JSON ${i + 1}`,
+            carga: targetCarga,
+            nome: item.nome || `Empregado JSON ${i + 1}`,
             setor: item.setor || 'Setor Importado',
             vinculo: item.vinculo || 'CLT',
-            horas: Number(item.horas || state.selectedCarga.replace('h', '')),
-            data: item.data || '2026-12-02',
-            ocorrencia: OCORRENCIAS.includes(item.ocorrencia) ? item.ocorrencia : 'Escala Regular'
+            horas: Number(item.horas || targetCarga.replace('h', '')),
+            admissao: adm,
+            data: parseImportedDateToISO(item.data) || '2026-12-16',
+            codigoEsocial: String(cod).padStart(3, '0'),
+            eventoEsocial: req.evento,
+            statusEsocial: req.defaultStatus,
+            ocorrencia: OCORRENCIAS.includes(item.ocorrencia) ? item.ocorrencia : 'Escala Regular',
+            ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
           });
         });
-        pushLog('IMPORT_JSON', `Arquivo "${file.name}" importado (${list.length} registro(s)).`);
       } else if (['xlsx', 'xls', 'csv'].includes(ext) && window.XLSX) {
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
@@ -1153,71 +2282,435 @@
         const rows = XLSX.utils.sheet_to_json(sheet);
         rows.forEach((r, i) => {
           const targetUnit = isMasterUser() && UNITS.includes(r.Unidade || r.unit) ? (r.Unidade || r.unit) : state.selectedUnit;
-          const targetCarga = CARGAS.includes(String(r.Carga || r.carga)) ? String(r.Carga || r.carga) : state.selectedCarga;
-          state.records.unshift({
-            id: `imp-xls-${Date.now()}-${i}`,
+          const rawCarga = String(r.Carga || r.Aba_Carga || r.carga || '').trim();
+          const targetCarga = CARGAS.includes(rawCarga) ? rawCarga : state.selectedCarga;
+          const adm = parseImportedDateToISO(r.Data_Admissao || r.Admissao || r.admissao) || '2026-12-01';
+          const req = classifyEsocialRequirement(adm);
+          const rawCod = r.CodEsc_Senior || r.Codigo_Senior || r.CodigoEsocial || getDefaultCodigoForCarga(targetCarga);
+          parsedItems.push({
+            id: generateUUID(),
             unit: targetUnit,
             carga: targetCarga,
-            nome: r.Nome || r.nome || `Colaborador Planilha ${i + 1}`,
-            setor: r.Setor || r.setor || 'Assistencial',
+            nome: r.Empregado || r.Nome || r.nome || `Empregado Excel ${i + 1}`,
+            setor: r.Setor_CC || r.Setor || r.setor || 'Assistencial',
             vinculo: r.Vinculo || r.vinculo || (targetCarga === '20h' ? 'Aprendiz' : 'CLT'),
-            horas: Number(r.Horas || r.horas || targetCarga.replace('h', '')),
-            data: r.Data || r.data || '2026-12-02',
-            ocorrencia: OCORRENCIAS.includes(r.Ocorrencia || r.ocorrencia) ? (r.Ocorrencia || r.ocorrencia) : 'Escala Regular'
+            horas: Number(r.Horas_Semanais || r.Horas || r.horas || targetCarga.replace('h', '')),
+            admissao: adm,
+            data: parseImportedDateToISO(r.Data_Escala || r.Data || r.data) || '2026-12-16',
+            codigoEsocial: String(rawCod).padStart(3, '0'),
+            eventoEsocial: req.evento,
+            statusEsocial: req.defaultStatus,
+            ocorrencia: OCORRENCIAS.includes(r.Ocorrencia || r.ocorrencia) ? (r.Ocorrencia || r.ocorrencia) : 'Escala Regular',
+            ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
           });
         });
-        pushLog('IMPORT_XLSX', `Planilha "${file.name}" processada (${rows.length} linha(s)).`);
-      } else if (ext === 'docx' && window.mammoth) {
+      } else if (['docx', 'doc'].includes(ext)) {
         const buf = await file.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer: buf });
-        const lines = (result.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-        lines.slice(0, 10).forEach((line, idx) => {
-          state.records.unshift({
-            id: `imp-docx-${Date.now()}-${idx}`,
+        let lines = [];
+        if (ext === 'docx' && window.mammoth) {
+          const result = await mammoth.extractRawText({ arrayBuffer: buf });
+          lines = (result.value || '').split(/?
+/).map((l) => l.trim()).filter((l) => l.length > 3);
+        } else {
+          const txt = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+          lines = txt.replace(/<[^>]+>/g, '
+').split(/?
+/).map((l) => l.trim()).filter((l) => l.length > 3 && !l.startsWith('!'));
+        }
+        lines.slice(0, 20).forEach((line) => {
+          const adm = '2026-12-01';
+          const req = classifyEsocialRequirement(adm);
+          parsedItems.push({
+            id: generateUUID(),
             unit: state.selectedUnit,
             carga: state.selectedCarga,
-            nome: line.slice(0, 60),
-            setor: 'Importado Word (.docx)',
+            nome: line.slice(0, 65),
+            setor: 'Importado Word',
             vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
             horas: Number(state.selectedCarga.replace('h', '')),
-            data: '2026-12-03',
-            ocorrencia: 'Escala Regular'
+            admissao: adm,
+            data: '2026-12-16',
+            codigoEsocial: getDefaultCodigoForCarga(state.selectedCarga),
+            eventoEsocial: req.evento,
+            statusEsocial: req.defaultStatus,
+            ocorrencia: 'Escala Regular',
+            ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
           });
         });
-        pushLog('IMPORT_DOCX', `Documento Word "${file.name}" analisado (${Math.min(lines.length, 10)} linha(s) extraída(s)).`);
       } else if (ext === 'pdf' && window.pdfjsLib) {
         const buf = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        let textContent = '';
-        for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+        for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) {
           const page = await pdf.getPage(p);
           const tc = await page.getTextContent();
-          textContent += ' ' + tc.items.map((it) => it.str).join(' ');
+          const joined = tc.items.map((it) => it.str).join(' ').trim();
+          const adm = '2026-12-01';
+          const req = classifyEsocialRequirement(adm);
+          parsedItems.push({
+            id: generateUUID(),
+            unit: state.selectedUnit,
+            carga: state.selectedCarga,
+            nome: `Registro PDF Pág.${p} (${joined.slice(0, 32) || file.name.slice(0, 24)})`,
+            setor: 'Importado PDF',
+            vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
+            horas: Number(state.selectedCarga.replace('h', '')),
+            admissao: adm,
+            data: '2026-12-16',
+            codigoEsocial: getDefaultCodigoForCarga(state.selectedCarga),
+            eventoEsocial: req.evento,
+            statusEsocial: req.defaultStatus,
+            ocorrencia: 'Escala Regular',
+            ownerEmail: state.currentUser?.email || 'gestaorhissaa@issaa.org.br'
+          });
         }
-        state.records.unshift({
-          id: `imp-pdf-${Date.now()}`,
-          unit: state.selectedUnit,
-          carga: state.selectedCarga,
-          nome: `Escala PDF (${file.name.slice(0, 28)})`,
-          setor: 'Importado PDF',
-          vinculo: state.selectedCarga === '20h' ? 'Aprendiz' : 'CLT',
-          horas: Number(state.selectedCarga.replace('h', '')),
-          data: '2026-12-03',
-          ocorrencia: 'Escala Regular'
-        });
-        pushLog('IMPORT_PDF', `PDF "${file.name}" (${pdf.numPages} pág.) lido e validado (${textContent.trim().length} caracteres extraídos).`);
-      } else {
-        pushLog('IMPORT_GENERIC', `Arquivo "${file.name}" registrado para conferência na unidade ${state.selectedUnit}.`);
       }
 
-      saveState();
-      renderAll();
-      showToast(`Arquivo "${file.name}" importado.`);
+      if (parsedItems.length > 0) {
+        openDryRunPreview(file.name, parsedItems);
+      } else {
+        showToast('Nenhum registro válido identificado no arquivo.');
+      }
     } catch (err) {
-      pushLog('ERROR', `Falha ao importar "${file.name}": ${err.message}`);
-      showToast('Erro na importação; confira o log.');
+      pushLog('ERROR', `Falha ao analisar "${file.name}": ${err.message}`);
+      showToast('Erro ao ler arquivo; confira o log.');
     }
     event.target.value = '';
+  }
+
+  function downloadImportTemplateExcel() {
+    if (!window.XLSX) return;
+    const sampleRows = [
+      {
+        Unidade: state.selectedUnit,
+        Empregado: 'Exemplo Empregado Admitido Dezembro',
+        Setor_CC: 'Enfermagem / CC-01',
+        Vinculo: 'CLT',
+        Data_Admissao: '2026-12-01',
+        Carga: '40h',
+        Horas_Semanais: 40,
+        CodEsc_Senior: '040',
+        Data_Escala: '2026-12-16',
+        Ocorrencia: 'Escala Regular'
+      },
+      {
+        Unidade: state.selectedUnit,
+        Empregado: 'Exemplo Empregado Anterior',
+        Setor_CC: 'Pronto Atendimento / CC-02',
+        Vinculo: 'CLT',
+        Data_Admissao: '2025-04-15',
+        Carga: '42h',
+        Horas_Semanais: 42,
+        CodEsc_Senior: '042',
+        Data_Escala: '2026-12-16',
+        Ocorrencia: 'Escala Regular'
+      }
+    ];
+    const ws = XLSX.utils.json_to_sheet(sampleRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Modelo_Importacao_SF360');
+    XLSX.writeFile(wb, 'modelo-importacao-sf360-senior.xlsx');
+    pushLog('TEMPLATE_XLSX', 'Planilha modelo de importação Excel (.xlsx) baixada.');
+    showToast('Planilha modelo Excel (.xlsx) baixada.');
+  }
+
+  function exportUnitExcel() {
+    if (!window.XLSX) return;
+    const unitRows = state.records
+      .filter((r) => r.unit === state.selectedUnit)
+      .map((r) => {
+        const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+        return {
+          Unidade: r.unit,
+          Empregado: r.nome,
+          Setor_CC: r.setor,
+          Vinculo: r.vinculo,
+          Data_Admissao: r.admissao,
+          Aba_Carga: r.carga,
+          Horas_Semanais: r.horas,
+          Horas_Mensais_Senior: seniorObj.horasMensaisSenior,
+          CodEsc_Senior: seniorObj.code,
+          Descricao_Escala_Senior: seniorObj.descricaoSenior,
+          Evento_eSocial: r.eventoEsocial,
+          Status_eSocial: r.statusEsocial,
+          Data_Escala: r.data,
+          Ocorrencia: r.ocorrencia
+        };
+      });
+
+    const ws = XLSX.utils.json_to_sheet(unitRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Escala_Senior_eSocial');
+    XLSX.writeFile(wb, `sf360-escala-${state.selectedUnit.toLowerCase().replace(/\s+/g, '-')}.xlsx`);
+    pushLog('EXPORT_XLSX', `Planilha Excel (.xlsx) exportada para ${state.selectedUnit} (${unitRows.length} empregado(s)).`);
+    showToast('Planilha Excel (.xlsx) exportada.');
+  }
+
+  function exportUnitPDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+
+    doc.setFontSize(14);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`SF 360° | Relatório de Escalas de Trabalho — ${state.selectedUnit}`, 40, 40);
+
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Senior Sistemas (R006ESC) & eSocial · Admissões ≥ 01/12/2026 (S-2200) · Vigência 16/12/2026 · Prazo S-2206 até 15/01/2027', 40, 56);
+
+    const unitRows = state.records.filter((r) => r.unit === state.selectedUnit);
+    const body = unitRows.map((r) => {
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+      return [
+        r.nome,
+        r.setor,
+        r.vinculo,
+        formatDateBR(r.admissao),
+        `${r.horas}h (${seniorObj.horasMensaisSenior})`,
+        `${seniorObj.code} - ${seniorObj.regime}`,
+        r.eventoEsocial,
+        r.statusEsocial,
+        r.ocorrencia
+      ];
+    });
+
+    doc.autoTable({
+      startY: 70,
+      head: [['Empregado', 'Setor / CC', 'Vínculo', 'Admissão', 'Carga / Mensal', 'CodEsc Senior', 'Evento', 'Status eSocial', 'Ocorrência']],
+      body,
+      styles: { fontSize: 8, cellPadding: 4 },
+      headStyles: { fillColor: [29, 78, 216], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248, 250, 252] }
+    });
+
+    doc.save(`sf360-escala-${state.selectedUnit.toLowerCase().replace(/\s+/g, '-')}.pdf`);
+    pushLog('EXPORT_PDF', `Relatório PDF (.pdf) exportado para ${state.selectedUnit} (${unitRows.length} empregado(s)).`);
+    showToast('Relatório PDF (.pdf) exportado.');
+  }
+
+  function exportUnitWord() {
+    const unitRows = state.records.filter((r) => r.unit === state.selectedUnit);
+    const rowsHtml = unitRows.map((r) => {
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+      return `
+        <tr>
+          <td>${r.nome}</td>
+          <td>${r.setor}</td>
+          <td>${r.vinculo}</td>
+          <td>${formatDateBR(r.admissao)}</td>
+          <td>${r.horas}h/sem (${seniorObj.horasMensaisSenior}/mês)</td>
+          <td><strong>${seniorObj.code}</strong> - ${seniorObj.regime}</td>
+          <td>${r.eventoEsocial}</td>
+          <td>${r.statusEsocial}</td>
+          <td>${r.ocorrencia}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const wordHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><title>Escala de Trabalho SF 360°</title>
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #0f172a; }
+        h1 { font-size: 14pt; color: #1d4ed8; margin-bottom: 4px; }
+        p.sub { font-size: 9pt; color: #475569; margin-top: 0; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #1d4ed8; color: #ffffff; font-weight: bold; padding: 6px; border: 1px solid #cbd5e1; text-align: left; }
+        td { padding: 5px 6px; border: 1px solid #cbd5e1; }
+        tr:nth-child(even) td { background-color: #f8fafc; }
+      </style>
+      </head>
+      <body>
+        <h1>SF 360° | Escala de Trabalho — ${state.selectedUnit}</h1>
+        <p class="sub">Senior Sistemas (Tabela R006ESC) &amp; eSocial · Admissões ≥ 01/12/2026 (S-2200) · Vigência 16/12/2026 · Prazo S-2206 até 15/01/2027</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Empregado</th>
+              <th>Setor / CC</th>
+              <th>Vínculo</th>
+              <th>Admissão</th>
+              <th>Carga Horária</th>
+              <th>CodEsc Senior</th>
+              <th>Evento eSocial</th>
+              <th>Status eSocial</th>
+              <th>Ocorrência</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(['﻿' + wordHtml], { type: 'application/msword;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `sf360-escala-${state.selectedUnit.toLowerCase().replace(/\s+/g, '-')}.doc`;
+    link.click();
+    pushLog('EXPORT_WORD', `Documento Word (.doc) exportado para ${state.selectedUnit} (${unitRows.length} empregado(s)).`);
+    showToast('Documento Word (.doc) exportado.');
+  }
+
+  // ================= EXPORTAÇÃO CONSOLIDADA MASTER (8 UNIDADES) =================
+  function getMasterConsolidatedSummary() {
+    return UNITS.map((u) => {
+      const uRecs = state.records.filter((r) => r.unit === u);
+      const s2200Pend = uRecs.filter((r) => r.statusEsocial === 'PENDENTE_S2200').length;
+      const s2206Pend = uRecs.filter((r) => r.statusEsocial === 'PENDENTE_S2206').length;
+      const enviados = uRecs.filter((r) => r.statusEsocial === 'ENVIADO').length;
+      const ocorrencias = uRecs.filter((r) => r.ocorrencia !== 'Escala Regular').length;
+      const alertas = uRecs.filter((r) => validateRecordStandard(r).length > 0).length;
+      return {
+        Unidade: u,
+        Total_Empregados: uRecs.length,
+        Pendente_S2200_Adm_Dez2026: s2200Pend,
+        Pendente_S2206_Ate_15Jan2027: s2206Pend,
+        Transmitidos_eSocial: enviados,
+        Ocorrencias_Afastamentos: ocorrencias,
+        Alertas_CLT_Senior: alertas
+      };
+    });
+  }
+
+  function exportMasterConsolidatedExcel() {
+    if (!isMasterUser() || !window.XLSX) return;
+    const summaryRows = getMasterConsolidatedSummary();
+    const allDetailRows = state.records.map((r) => {
+      const seniorObj = getSeniorCodeObj(r.codigoEsocial || getDefaultCodigoForCarga(r.carga));
+      return {
+        Unidade: r.unit,
+        Empregado: r.nome,
+        Setor_CC: r.setor,
+        Vinculo: r.vinculo,
+        Data_Admissao: r.admissao,
+        Carga: r.carga,
+        Horas_Semanais: r.horas,
+        CodEsc_Senior: seniorObj.code,
+        Evento_eSocial: r.eventoEsocial,
+        Status_eSocial: r.statusEsocial,
+        Ocorrencia: r.ocorrencia
+      };
+    });
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Resumo_8_Unidades');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allDetailRows), 'Base_Completa_ISSAA');
+    XLSX.writeFile(wb, 'sf360-consolidado-executivo-8-unidades.xlsx');
+    pushLog('MASTER_EXPORT_XLSX', 'Relatório consolidado executivo (8 unidades) exportado em Excel.');
+    showToast('Consolidado executivo (Excel) exportado.');
+  }
+
+  function exportMasterConsolidatedPDF() {
+    if (!isMasterUser() || !window.jspdf || !window.jspdf.jsPDF) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+
+    doc.setFontSize(14);
+    doc.setTextColor(15, 23, 42);
+    doc.text('SF 360° | Relatório Executivo Consolidado — Todas as 8 Unidades ISSAA', 40, 40);
+
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Governança Master · Corte Admissão 01/12/2026 (S-2200) · Vigência 16/12/2026 · Prazo S-2206 até 15/01/2027', 40, 56);
+
+    const summaryRows = getMasterConsolidatedSummary();
+    doc.autoTable({
+      startY: 72,
+      head: [['Unidade', 'Total Empregados', 'Pendente S-2200', 'Pendente S-2206 (15/01)', 'Transmitidos', 'Ocorrências', 'Alertas CLT/Senior']],
+      body: summaryRows.map((s) => [
+        s.Unidade,
+        s.Total_Empregados,
+        s.Pendente_S2200_Adm_Dez2026,
+        s.Pendente_S2206_Ate_15Jan2027,
+        s.Transmitidos_eSocial,
+        s.Ocorrencias_Afastamentos,
+        s.Alertas_CLT_Senior
+      ]),
+      styles: { fontSize: 9, cellPadding: 5 },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248, 250, 252] }
+    });
+
+    doc.save('sf360-consolidado-executivo-8-unidades.pdf');
+    pushLog('MASTER_EXPORT_PDF', 'Relatório consolidado executivo (8 unidades) exportado em PDF.');
+    showToast('Consolidado executivo (PDF) exportado.');
+  }
+
+  function exportMasterConsolidatedWord() {
+    if (!isMasterUser()) return;
+    const summaryRows = getMasterConsolidatedSummary();
+    const trs = summaryRows.map((s) => `
+      <tr>
+        <td><strong>${s.Unidade}</strong></td>
+        <td>${s.Total_Empregados}</td>
+        <td>${s.Pendente_S2200_Adm_Dez2026}</td>
+        <td>${s.Pendente_S2206_Ate_15Jan2027}</td>
+        <td>${s.Transmitidos_eSocial}</td>
+        <td>${s.Ocorrencias_Afastamentos}</td>
+        <td>${s.Alertas_CLT_Senior}</td>
+      </tr>
+    `).join('');
+
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><title>Consolidado Executivo SF 360°</title>
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; color: #0f172a; }
+        h1 { font-size: 15pt; color: #0f172a; margin-bottom: 4px; }
+        p.sub { font-size: 9pt; color: #475569; margin-top: 0; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #0f172a; color: #ffffff; padding: 7px; border: 1px solid #cbd5e1; text-align: left; }
+        td { padding: 6px 7px; border: 1px solid #cbd5e1; }
+        tr:nth-child(even) td { background-color: #f8fafc; }
+      </style>
+      </head>
+      <body>
+        <h1>SF 360° | Relatório Executivo Consolidado — 8 Unidades ISSAA</h1>
+        <p class="sub">Governança Master · Corte Admissão 01/12/2026 (S-2200) · Vigência 16/12/2026 · Prazo S-2206 até 15/01/2027</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Unidade</th>
+              <th>Total Empregados</th>
+              <th>Pendente S-2200</th>
+              <th>Pendente S-2206 (15/01)</th>
+              <th>Transmitidos</th>
+              <th>Ocorrências</th>
+              <th>Alertas CLT/Senior</th>
+            </tr>
+          </thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </body>
+      </html>
+    `;
+    const blob = new Blob(['﻿' + html], { type: 'application/msword;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'sf360-consolidado-executivo-8-unidades.doc';
+    link.click();
+    pushLog('MASTER_EXPORT_WORD', 'Relatório consolidado executivo (8 unidades) exportado em Word.');
+    showToast('Consolidado executivo (Word) exportado.');
+  }
+
+  function exportSeniorTableExcel() {
+    if (!window.XLSX) return;
+    const rows = SENIOR_ESCALA_CODES.map((c) => ({
+      CodEsc_Senior_R006ESC: c.seniorCodEsc,
+      Aba_Carga: c.carga,
+      Horas_Semanais: c.horasSemanais,
+      Horas_Mensais_Senior: c.horasMensaisSenior,
+      Regime_Escala: c.regime,
+      Tipo_Jornada_eSocial: c.esocialTpJornada,
+      Descricao_Completa: c.descricaoSenior
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Tabela_Senior_R006ESC');
+    XLSX.writeFile(wb, 'tabela-codigos-senior-r006esc-2026.xlsx');
+    pushLog('EXPORT_SENIOR_TABLE', 'Tabela de códigos Senior (R006ESC) exportada em Excel.');
+    showToast('Tabela Senior (R006ESC) exportada.');
   }
 
   function adjustAllDatesByDays(deltaDays) {
@@ -1228,6 +2721,7 @@
         if (!Number.isNaN(dt.getTime())) {
           dt.setDate(dt.getDate() + deltaDays);
           r.data = dt.toISOString().slice(0, 10);
+          queueCloudSync('UPSERT', r);
           adjusted++;
         }
       }
@@ -1255,7 +2749,7 @@
     }
     box.innerHTML = state.logs.map((l) => `
       <div class="px-3 py-1.5 rounded bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-        <span><strong class="text-slate-800">[${l.level}]</strong> ${l.message}</span>
+        <span><strong class="text-slate-800">[${l.level}]</strong> <span class="text-blue-700 font-semibold">${l.actor || 'sistema'}:</span> ${l.message}</span>
         <span class="text-[10.5px] text-slate-400 shrink-0">${l.time}</span>
       </div>
     `).join('');
@@ -1266,7 +2760,7 @@
     const canvas = document.getElementById('dashboard-canvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(420, Math.floor(rect.width || 860));
+    canvas.width = Math.max(480, Math.floor(rect.width || 920));
     canvas.height = 320;
 
     const ctx = canvas.getContext('2d');
@@ -1288,8 +2782,8 @@
 
     data.forEach((item, idx) => {
       const barH = (item.value / maxVal) * (height - 24);
-      const x = 30 + idx * step + 10;
-      const w = Math.max(24, step - 20);
+      const x = 30 + idx * step + 8;
+      const w = Math.max(20, step - 16);
       const y = top + height - barH;
 
       ctx.fillStyle = '#2563eb';
@@ -1303,7 +2797,7 @@
       ctx.fillText(String(item.value), x + w / 2, y - 6);
 
       ctx.fillStyle = '#475569';
-      ctx.font = '10px Inter, sans-serif';
+      ctx.font = '9.5px Inter, sans-serif';
       ctx.fillText(item.label.split(' ')[0], x + w / 2, top + height + 18);
     });
   }
@@ -1320,15 +2814,45 @@
     showToast('Imagem PNG exportada.');
   }
 
-  // ================= CONFORMIDADE & GOVERNANÇA MASTER =================
+  // ================= CONFORMIDADE, TABELA SENIOR & GOVERNANÇA MASTER =================
   function renderConformidade() {
+    const tableBox = document.getElementById('senior-codes-table-container');
+    if (tableBox) {
+      tableBox.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <th class="py-2 px-3 font-semibold">CodEsc Senior (R006ESC)</th>
+              <th class="py-2 px-3 font-semibold">Carga Semanal</th>
+              <th class="py-2 px-3 font-semibold">Horas Mensais (Senior)</th>
+              <th class="py-2 px-3 font-semibold">Regime / Escala</th>
+              <th class="py-2 px-3 font-semibold">Vínculos Permitidos</th>
+              <th class="py-2 px-3 font-semibold">Tipo Jornada eSocial (tpJornada)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${SENIOR_ESCALA_CODES.map((c) => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono font-bold text-blue-700">${c.seniorCodEsc}</td>
+                <td class="py-2 px-3 font-semibold text-slate-800">${c.carga} (${c.horasSemanais}h)</td>
+                <td class="py-2 px-3 font-mono text-slate-700">${c.horasMensaisSenior}</td>
+                <td class="py-2 px-3 text-slate-700">${c.regime}</td>
+                <td class="py-2 px-3 text-slate-600">${c.vinculosPermitidos.join(', ')}</td>
+                <td class="py-2 px-3 text-slate-600">${c.esocialTpJornada}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
     const el = document.getElementById('conformidade-checklist');
     if (!el) return;
     const cards = [
-      ['eSocial NT S-1.3 nº 08/2026 — Afastamentos', 'Férias, Auxílio-Doença e Licença-Maternidade rastreados por data e unidade com trilha de auditoria.'],
-      ['eSocial NT S-1.3 nº 08/2026 — Jornada & Folgas', 'Controle de Feriado, Folga Compensatória e Falta com validação preventiva de inconsistências.'],
-      ['EC 141/2026 & Carga 20h', 'Aba dedicada a 20h (Aprendiz/Estagiário) e monitoramento de tetos de carga horária (30h, 36h, 40h, 42h).'],
-      ['Isolamento por Unidade & RLS', 'Cada unidade opera em seu escopo; gestaorhissaa@issaa.org.br e ssacramento@issaa.org.br possuem visão e liberação MASTER.']
+      ['01/12/2026 — Liberação dos Códigos & Corte S-2200', 'Os novos códigos Senior (CodEsc 010 a 043) e eSocial estão disponíveis desde 01/12/2026. Toda admissão a partir de 01/12/2026 deve ser enviada já utilizando os novos códigos no evento S-2200.'],
+      ['16/12/2026 — Entrada em Vigor da Emenda', 'Em 16/12/2026 a emenda entra em vigor e passam a valer as novas regras de jornada, interjornada e limite semanal padrão de 42h (210:00h mensais no Senior).'],
+      ['15/01/2027 — Prazo Final de Alteração Contratual (S-2206)', 'Para empregados admitidos antes de 01/12/2026, o envio do evento S-2206 com a jornada atualizada, novos códigos Senior/eSocial e carga horária semanal ajustada deve ocorrer até 15/01/2027.'],
+      ['Sincronização Bidirecional Supabase & Fila Offline', 'Cada inclusão, edição ou exclusão persiste localmente e alimenta a fila de sincronização com public.escalas_unidade sob políticas RLS.']
     ];
     el.innerHTML = cards.map(([t, d]) => `
       <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
@@ -1339,7 +2863,7 @@
   }
 
   function getSupabaseSqlScript() {
-    return `-- SF 360° | Escalas de Trabalho — Tabela & Políticas RLS (Multi-Unidade + Master)
+    return `-- SF 360° | Escalas de Trabalho — Tabela & Políticas RLS (Senior R006ESC & eSocial S-2200 / S-2206)
 create table if not exists public.escalas_unidade (
   id uuid primary key default gen_random_uuid(),
   unidade text not null,
@@ -1348,7 +2872,11 @@ create table if not exists public.escalas_unidade (
   setor text not null,
   vinculo text not null,
   horas numeric not null,
+  data_admissao date not null default '2026-12-01',
   data_base date not null,
+  codigo_senior_r006esc text not null,
+  evento_esocial text not null default 'S-2200',
+  status_esocial text not null default 'PENDENTE_S2200',
   ocorrencia text not null,
   owner_email text not null,
   atualizado_em timestamptz not null default now()
@@ -1386,11 +2914,39 @@ using (
   }
 
   function renderMasterPanel() {
+    const cardsBox = document.getElementById('master-summary-cards');
     const tableBox = document.getElementById('master-users-table');
     const sqlBox = document.getElementById('supabase-sql-preview');
     if (sqlBox) sqlBox.value = getSupabaseSqlScript();
-    if (!tableBox) return;
 
+    const summary = getMasterConsolidatedSummary();
+    const totalAll = summary.reduce((acc, s) => acc + s.Total_Empregados, 0);
+    const totalS2200 = summary.reduce((acc, s) => acc + s.Pendente_S2200_Adm_Dez2026, 0);
+    const totalS2206 = summary.reduce((acc, s) => acc + s.Pendente_S2206_Ate_15Jan2027, 0);
+    const totalAlerts = summary.reduce((acc, s) => acc + s.Alertas_CLT_Senior, 0);
+
+    if (cardsBox) {
+      cardsBox.innerHTML = `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <p class="text-[11px] text-slate-500">Total Geral (8 Unidades)</p>
+          <p class="text-xl font-bold text-slate-800 mt-0.5">${totalAll}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/50">
+          <p class="text-[11px] text-blue-700">Pendentes S-2200 (≥ 01/12/2026)</p>
+          <p class="text-xl font-bold text-blue-800 mt-0.5">${totalS2200}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/50">
+          <p class="text-[11px] text-amber-800">Pendentes S-2206 (até 15/01/2027)</p>
+          <p class="text-xl font-bold text-amber-800 mt-0.5">${totalS2206}</p>
+        </div>
+        <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/50">
+          <p class="text-[11px] text-rose-700">Alertas CLT / Senior</p>
+          <p class="text-xl font-bold text-rose-700 mt-0.5">${totalAlerts}</p>
+        </div>
+      `;
+    }
+
+    if (!tableBox) return;
     tableBox.innerHTML = `
       <table class="w-full text-left border-collapse text-xs">
         <thead>
@@ -1445,12 +3001,14 @@ using (
 
   function updateKpis() {
     const inScope = state.records.filter((r) => r.unit === state.selectedUnit && r.carga === state.selectedCarga);
+    const pendingS2206 = state.records.filter((r) => r.unit === state.selectedUnit && r.statusEsocial === 'PENDENTE_S2206').length;
     const occCount = state.records.filter((r) => r.unit === state.selectedUnit && r.ocorrencia !== 'Escala Regular').length;
     const locked = evaluateStandardLock();
 
     document.getElementById('kpi-unit-name').textContent = state.selectedUnit;
     document.getElementById('kpi-carga-label').textContent = state.selectedCarga;
     document.getElementById('kpi-total-colab').textContent = String(inScope.length);
+    document.getElementById('kpi-pendentes-s2206').textContent = String(pendingS2206);
     document.getElementById('kpi-total-ocorrencias').textContent = String(occCount);
     document.getElementById('kpi-total-logs').textContent = String(state.logs.length);
 
@@ -1475,6 +3033,10 @@ using (
     renderLogs();
     updateKpis();
   }
+
+  window.addEventListener('online', () => {
+    flushOfflineQueue(true);
+  });
 
   window.addEventListener('DOMContentLoaded', () => {
     renderQuickProfiles();
