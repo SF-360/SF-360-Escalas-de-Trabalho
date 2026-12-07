@@ -8265,7 +8265,7 @@ create policy escalas_unidade_acesso_escalas on public.escalas_unidade
   const DOCX_COLS_CAMPOS = [650, 2150, 800, 820, 820, 820, 820, 650]; // Mat, Nome, Função, Horário, Seg-Qui, Sex, Sáb, Intervalo
   const DOCX_COL_DIA = 228;
   const DOCX_CINZA = 'BEBEBE';
-  const LEGENDA_MENSAL = [['T', 'Trabalho'], ['D', 'Plantão diurno'], ['N', 'Plantão noturno'], ['F', 'Folga'], ['FC', 'Folga compensatória'], ['FE', 'Férias'], ['AF', 'Afastamento'], ['FA', 'Falta']];
+  const LEGENDA_MENSAL = [['T', 'Trabalho'], ['D', 'Plantão diurno'], ['N', 'Plantão noturno'], ['F', 'Folga'], ['FC', 'Folga compensatória'], ['FE', 'Férias'], ['AF', 'Afastamento'], ['FA', 'Falta'],['FR', 'Feriado']];
 
   function wFilhos(no, nome) {
     return [...no.childNodes].filter((n) => n.nodeType === 1 && n.namespaceURI === W_NS && n.localName === nome);
